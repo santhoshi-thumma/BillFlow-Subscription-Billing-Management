@@ -1,0 +1,644 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Invoices | BillFlow</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/invoices.css">
+
+    <script src="/static/auth.js" defer></script>
+    <script src="/static/invoices.js" defer></script>
+
+</head>
+
+<body class="dashboard-body invoice-page">
+
+    <div id="invoiceDashboard"
+         class="dashboard-layout"
+         hidden>
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar">
+
+            <div class="brand">◈ BillFlow</div>
+
+            <p class="nav-heading">WORKSPACE</p>
+
+            <nav>
+
+                <a class="nav-item" href="/home">
+                    ▦ &nbsp; Dashboard
+                </a>
+
+                <span class="nav-item disabled">
+                    ◫ &nbsp; Plans
+                </span>
+
+                <span class="nav-item disabled">
+                    ♙ &nbsp; Customers
+                </span>
+
+                <span class="nav-item disabled">
+                    ↻ &nbsp; Subscriptions
+                </span>
+
+                <a class="nav-item active"
+                   href="/home/invoices"
+                   aria-current="page">
+
+                    ▤ &nbsp; Invoices
+
+                </a>
+
+                <span class="nav-item disabled">
+                    ₹ &nbsp; Payments
+                </span>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <p>Subscription Billing Management</p>
+
+                <small>Version 1.0.0</small>
+
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN WORKSPACE -->
+
+        <main class="dashboard-main">
+
+            <header class="topbar">
+
+                <span class="muted">
+                    Workspace / Invoices
+                </span>
+
+                <div class="profile">
+
+                    <span id="userEmail"></span>
+
+                    <button id="logoutBtn"
+                            class="logout-btn">
+
+                        Logout
+
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <section class="dashboard-content">
+
+                <!-- PAGE HEADING -->
+
+                <div class="invoice-heading">
+
+                    <div>
+
+                        <span class="section-eyebrow">
+                            FINANCIAL WORKSPACE
+                        </span>
+
+                        <h1>Invoice Management</h1>
+
+                        <p class="muted">
+                            Generate, track and manage
+                            subscription invoices.
+                        </p>
+
+                    </div>
+
+                    <button id="openGenerateBtn"
+                            class="invoice-primary-btn">
+
+                        + Generate Invoice
+
+                    </button>
+
+                </div>
+
+
+                <!-- NOTIFICATIONS -->
+
+                <div id="message"
+                     class="message"
+                     role="status"
+                     aria-live="polite">
+                </div>
+
+
+                <!-- FINANCIAL SUMMARY -->
+
+                <div class="stats-grid invoice-stats">
+
+                    <article class="stat-card">
+
+                        <span class="stat-icon">▤</span>
+
+                        <p>Total Invoices</p>
+
+                        <h2 id="totalInvoices">—</h2>
+
+                        <small>Generated invoices</small>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <span class="stat-icon">₹</span>
+
+                        <p>Total Billed</p>
+
+                        <h2 id="totalBilled">—</h2>
+
+                        <small>Total billed amount</small>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <span class="stat-icon icon-warning">
+                            ◷
+                        </span>
+
+                        <p>Outstanding Amount</p>
+
+                        <h2 id="outstandingAmount">—</h2>
+
+                        <small>Awaiting payment</small>
+
+                    </article>
+
+
+                    <article class="stat-card">
+
+                        <span class="stat-icon icon-success">
+                            ✓
+                        </span>
+
+                        <p>Paid Amount</p>
+
+                        <h2 id="paidAmount">—</h2>
+
+                        <small>Successfully paid invoices</small>
+
+                    </article>
+
+                </div>
+
+
+                <!-- INVOICE HISTORY -->
+
+                <section class="invoice-panel">
+
+                    <div class="panel-heading">
+
+                        <div>
+
+                            <h2>Invoice History</h2>
+
+                            <p class="muted">
+                                View and manage your billing records.
+                            </p>
+
+                        </div>
+
+                        <button id="refreshBtn"
+                                class="secondary-btn">
+
+                            ↻ Refresh
+
+                        </button>
+
+                    </div>
+
+
+                    <!-- SEARCH AND FILTERS -->
+
+                    <form id="filterForm"
+                          class="invoice-filters">
+
+                        <div class="filter-search">
+
+                            <label for="searchInput">
+                                Search invoices
+                            </label>
+
+                            <input
+                                id="searchInput"
+                                type="search"
+                                maxlength="255"
+                                placeholder="Invoice number, customer or plan">
+
+                        </div>
+
+
+                        <div class="filter-field">
+
+                            <label for="statusFilter">
+                                Status
+                            </label>
+
+                            <select id="statusFilter">
+
+                                <option value="">
+                                    All statuses
+                                </option>
+
+                                <option value="unpaid">
+                                    Unpaid
+                                </option>
+
+                                <option value="paid">
+                                    Paid
+                                </option>
+
+                                <option value="draft">
+                                    Draft
+                                </option>
+
+                                <option value="void">
+                                    Void
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="filter-field">
+
+                            <label for="dateFrom">
+                                From date
+                            </label>
+
+                            <input id="dateFrom"
+                                   type="date">
+
+                        </div>
+
+
+                        <div class="filter-field">
+
+                            <label for="dateTo">
+                                To date
+                            </label>
+
+                            <input id="dateTo"
+                                   type="date">
+
+                        </div>
+
+
+                        <div class="filter-actions">
+
+                            <button type="submit"
+                                    class="invoice-primary-btn">
+
+                                Search
+
+                            </button>
+
+                            <button type="button"
+                                    id="resetFiltersBtn"
+                                    class="secondary-btn">
+
+                                Reset
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+
+                    <!-- LOADING STATE -->
+
+                    <div id="invoiceLoading"
+                         class="invoice-loading"
+                         role="status"
+                         hidden>
+
+                        <div class="spinner"></div>
+
+                        <p>Loading invoices...</p>
+
+                    </div>
+
+
+                    <!-- INVOICE TABLE -->
+
+                    <div id="invoiceTableContainer"
+                         class="table-container"
+                         hidden>
+
+                        <table class="invoice-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Invoice Number</th>
+                                    <th>Customer</th>
+                                    <th>Plan</th>
+                                    <th>Invoice Date</th>
+                                    <th>Due Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="invoiceTableBody">
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <!-- EMPTY STATE -->
+
+                    <div id="emptyState"
+                         class="empty-state"
+                         hidden>
+
+                        <span class="empty-icon">▤</span>
+
+                        <h3>No invoices found</h3>
+
+                        <p>
+                            Generate a new invoice or
+                            adjust your search filters.
+                        </p>
+
+                    </div>
+
+
+                    <!-- PAGINATION -->
+
+                    <div class="table-footer">
+
+                        <span id="recordCount"
+                              class="muted">
+
+                            Showing 0 invoices
+
+                        </span>
+
+                        <div class="pagination">
+
+                            <button id="previousPageBtn"
+                                    class="secondary-btn"
+                                    disabled>
+
+                                Previous
+
+                            </button>
+
+                            <span id="pageNumber">
+                                Page 1
+                            </span>
+
+                            <button id="nextPageBtn"
+                                    class="secondary-btn"
+                                    disabled>
+
+                                Next
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <footer class="invoice-footer">
+
+                    <span>
+                        BillFlow · Subscription Billing Management
+                    </span>
+
+                    <span>
+                        Secure billing workspace
+                    </span>
+
+                </footer>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- SESSION VERIFICATION -->
+
+    <p id="loading" class="loading">
+        Verifying your session...
+    </p>
+
+
+    <!-- GENERATE INVOICE DIALOG -->
+
+    <dialog id="generateModal"
+            class="invoice-modal"
+            aria-labelledby="generateTitle">
+
+        <div class="modal-card">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h2 id="generateTitle">
+                        Generate Invoice
+                    </h2>
+
+                    <p class="muted">
+                        Create an invoice for an active subscription.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="closeGenerateBtn"
+                        class="close-btn"
+                        aria-label="Close">
+
+                    &times;
+
+                </button>
+
+            </div>
+
+
+            <form id="generateInvoiceForm">
+
+                <div id="generateMessage"
+                     class="message"
+                     role="status"
+                     aria-live="polite">
+                </div>
+
+                <label for="subscriptionId">
+                    Subscription ID
+                </label>
+
+                <input id="subscriptionId"
+                       type="number"
+                       min="1"
+                       step="1"
+                       placeholder="Enter active subscription ID"
+                       required>
+
+                <small class="field-help">
+
+                    Enter the ID of an active subscription.
+
+                </small>
+
+
+                <label for="taxRate">
+                    Tax Rate (%)
+                </label>
+
+                <input id="taxRate"
+                       type="number"
+                       min="0"
+                       max="100"
+                       step="0.01"
+                       value="0.00"
+                       required>
+
+
+                <div class="information-box">
+
+                    <strong>Billing information</strong>
+
+                    <p>
+                        The system calculates the invoice amount,
+                        retrieves the applicable billing cycle
+                        and prevents duplicate invoices.
+                    </p>
+
+                    <p>
+                        Payment is due seven days after
+                        invoice generation.
+                    </p>
+
+                </div>
+
+
+                <div class="modal-actions">
+
+                    <button type="button"
+                            id="cancelGenerateBtn"
+                            class="secondary-btn">
+
+                        Cancel
+
+                    </button>
+
+                    <button type="submit"
+                            id="generateSubmitBtn"
+                            class="invoice-primary-btn">
+
+                        Generate Invoice
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- INVOICE DETAILS DIALOG -->
+
+    <dialog id="detailsModal"
+            class="invoice-modal details-modal"
+            aria-labelledby="detailsTitle">
+
+        <div class="modal-card">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h2 id="detailsTitle">
+                        Invoice Details
+                    </h2>
+
+                    <p class="muted">
+                        Complete billing information
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="closeDetailsBtn"
+                        class="close-btn"
+                        aria-label="Close">
+
+                    &times;
+
+                </button>
+
+            </div>
+
+
+            <div id="invoiceDetailsContent"
+                 class="invoice-details"
+                 aria-live="polite">
+
+            </div>
+
+
+            <div class="modal-actions">
+
+                <button id="downloadPdfBtn"
+                        class="invoice-primary-btn"
+                        title="Available after PDF integration"
+                        disabled>
+
+                    ↓ Download PDF
+
+                </button>
+
+                <button id="dismissDetailsBtn"
+                        class="secondary-btn">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+</body>
+</html>

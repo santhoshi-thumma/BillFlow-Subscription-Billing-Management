@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-
+from app.routers import invoices
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -8,7 +8,15 @@ from fastapi.responses import HTMLResponse
 from app.routers import billing
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-
+from contextlib import asynccontextmanager
+from fastapi import Depends
+from app.models import User
+from app.routers.auth import get_current_user
+from app.services.scheduler_service import (
+    start_scheduler,
+    stop_scheduler,
+    get_scheduler_status
+)
 from app.config import settings
 from app.database import engine
 from app.routers import auth, subscriptions, plans, customers
@@ -17,10 +25,32 @@ from app.routers import audit_logs
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
+# ==========================================
+# APPLICATION LIFECYCLE
+# ==========================================
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    try:
+
+        # Start automatic billing scheduler
+        # when the application starts.
+
+        start_scheduler()
+
+        yield
+
+    finally:
+
+        # Safely stop the scheduler
+        # when the application shuts down.
+
+        stop_scheduler()
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
+    lifespan=lifespan,
     description=(
         "A REST API for managing subscription plans, "
         "customers, subscriptions, invoices and payments."
@@ -51,6 +81,7 @@ app.include_router(plans.router)
 app.include_router(customers.router)
 app.include_router(billing.router)
 app.include_router(audit_logs.router)
+app.include_router(invoices.router)
 # System API
 @app.get("/", tags=["System"])
 def root():
@@ -120,3 +151,28 @@ def home_page(request: Request):
         request=request,
         name="home.html"
     )
+# Invoice management dashboard
+@app.get(
+    "/home/invoices",
+    response_class=HTMLResponse,
+    include_in_schema=False
+)
+def invoice_dashboard_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="invoices.html"
+    )
+@app.get(
+    "/scheduler/status",
+    tags=["Billing Scheduler"],
+    summary="Retrieve automatic billing scheduler status",
+    description=(
+        "Returns scheduler configuration, running "
+        "status and the next scheduled billing execution."
+    )
+)
+def billing_scheduler_status(
+    current_user: User = Depends(get_current_user)
+):
+
+    return get_scheduler_status()

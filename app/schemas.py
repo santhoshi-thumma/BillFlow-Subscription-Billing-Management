@@ -208,3 +208,77 @@ class AuditLogResponse(BaseModel):
     model_config = ConfigDict(
         from_attributes=True
     )
+# ==========================================
+# MILESTONE 2 - TASK 1: INVOICE SCHEMAS
+# ==========================================
+
+from enum import Enum
+
+
+# Valid invoice statuses
+class InvoiceStatus(str, Enum):
+    DRAFT = "draft"
+    UNPAID = "unpaid"
+    PAID = "paid"
+    VOID = "void"
+
+
+# Invoice generation request
+class InvoiceGenerate(BaseModel):
+    subscription_id: int = Field(
+        gt=0,
+        description="Active subscription ID"
+    )
+
+    tax_rate: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=0,
+        le=100,
+        max_digits=5,
+        decimal_places=2,
+        description="Applicable tax percentage"
+    )
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+
+# Complete invoice response
+class InvoiceResponse(BaseModel):
+    id: int
+    invoice_number: str
+
+    subscription_id: int
+    customer_id: int
+    billing_cycle_id: int
+
+    # Customer information
+    customer_name: str
+    customer_email: EmailStr
+    company_name: str | None
+
+    # Plan information
+    plan_name: str
+    billing_interval: Literal["monthly", "yearly"]
+
+    # Invoice dates
+    invoice_date: date
+    due_date: date
+
+    # Financial information
+    subtotal: Decimal
+    tax_rate: Decimal
+    tax_amount: Decimal
+    total_amount: Decimal
+
+    # Invoice status
+    status: InvoiceStatus
+
+    # Timestamp information
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
