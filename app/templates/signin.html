@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sign In | BillFlow</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/auth.js" defer></script>
+</head>
+
+<body class="auth-body">
+
+    <div class="auth-layout">
+
+        <section class="brand-panel">
+
+            <div class="brand">◈ BillFlow</div>
+
+            <div class="brand-content">
+
+                <span class="eyebrow">
+                    YOUR BILLING WORKSPACE
+                </span>
+
+                <h1>
+                    Everything you need.<br>
+                    All in one place.
+                </h1>
+
+                <p>
+                    Take control of recurring revenue,
+                    customer subscriptions and billing operations.
+                </p>
+
+                <div class="feature">✓ Secure account access</div>
+                <div class="feature">✓ Organized billing records</div>
+                <div class="feature">✓ Unified management platform</div>
+
+            </div>
+
+            <footer>BillFlow | Billing Management Platform</footer>
+
+        </section>
+
+        <main class="form-panel">
+
+            <div class="auth-card">
+
+                <span class="logo-icon">◈</span>
+
+                <h2>Welcome back</h2>
+
+                <p class="subtitle">
+                    Sign in to your BillFlow account.
+                </p>
+
+                <form id="signinForm">
+
+                    <label for="email">Email address</label>
+
+                    <input type="email"
+                           id="email"
+                           placeholder="you@example.com"
+                           autocomplete="email"
+                           required>
+
+                    <label for="password">Password</label>
+
+                    <input type="password"
+                           id="password"
+                           placeholder="Enter your password"
+                           maxlength="128"
+                           autocomplete="current-password"
+                           required>
+
+                    <div id="message"
+                         class="message"
+                         role="status"></div>
+
+                    <button type="submit" class="primary-btn">
+                        Sign in
+                    </button>
+
+                </form>
+
+                <p class="switch-link">
+                    Don't have an account?
+                    <a href="/signup">Create account</a>
+                </p>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
