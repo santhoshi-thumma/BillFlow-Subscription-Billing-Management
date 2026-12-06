@@ -3,7 +3,6 @@ from fastapi import (
     Depends,
     status
 )
-
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -20,11 +19,23 @@ from app.services.subscription_service import (
     create_subscription,
     change_subscription_status
 )
-from app.schemas import SubscriptionPlanChange
+from app.schemas import (
+    ProrationPlanChangeRequest,
+    ProrationPreviewRequest,
+    ProrationPreviewResponse,
+    ProrationAdjustmentResponse,
+)
+
+from fastapi import Query, Path
 
 from app.services.subscription_service import (
     SubscriptionStatus,
-    change_subscription_plan
+)
+
+from app.services.proration_service import (
+    execute_plan_change,
+    preview_plan_change,
+    get_plan_change_history,
 )
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -76,40 +87,28 @@ def update_subscription_status(
     )
 
 
+# CHANGE SUBSCRIPTION PLAN WITH PRORATION
+
 @router.post(
     "/{subscription_id}/change-plan",
     response_model=SubscriptionResponse,
-    summary="Change subscription plan"
+    summary="Change subscription plan with proration",
 )
 def change_plan(
     subscription_id: int,
-    data: SubscriptionPlanChange,
+    data: ProrationPlanChangeRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    return change_subscription_plan(
+        return execute_plan_change(
         db=db,
         subscription_id=subscription_id,
-        new_plan_id=data.plan_id,
-        performed_by=current_user.email
-    )
-# Task 8 - Pause Subscription
-
-@router.post(
-    "/{subscription_id}/pause",
-    response_model=SubscriptionResponse,
-    summary="Pause a subscription"
-)
-def pause_subscription(
-    subscription_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    return change_subscription_status(
-        db=db,
-        subscription_id=subscription_id,
-        new_status=SubscriptionStatus.PAUSED,
-        performed_by=current_user.email
+        new_plan_id=data.new_plan_id,
+        performed_by=current_user.email,
+        request_id=data.request_id,
+        expected_old_plan_id=data.expected_old_plan_id,
+        expected_net_amount=data.expected_net_amount,
+        expected_effective_date=data.expected_effective_date,
     )
 # Task 8 - Resume Subscription
 
@@ -164,4 +163,133 @@ def cancel_subscription(
         subscription_id=subscription_id,
         new_status=SubscriptionStatus.CANCELLED,
         performed_by=current_user.email
+    )
+# ============================================================
+# PRORATION PREVIEW API
+# ============================================================
+
+@router.post(
+    "/{subscription_id}/proration-preview",
+    response_model=ProrationPreviewResponse,
+    summary="Preview subscription plan change",
+    description=(
+        "Calculate financial adjustments before "
+        "confirming a subscription upgrade or downgrade."
+    ),
+)
+def preview_subscription_plan_change(
+    data: ProrationPreviewRequest,
+    subscription_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return preview_plan_change(
+        db=db,
+        subscription_id=subscription_id,
+        new_plan_id=data.new_plan_id,
+    )
+
+
+# ============================================================
+# PLAN CHANGE HISTORY API
+# ============================================================
+
+@router.get(
+    "/{subscription_id}/plan-changes",
+    response_model=list[ProrationAdjustmentResponse],
+    summary="Get subscription plan change history",
+    description=(
+        "Retrieve historical proration adjustments "
+        "for a subscription."
+    ),
+)
+def subscription_plan_change_history(
+    subscription_id: int = Path(..., gt=0),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return get_plan_change_history(
+        db=db,
+        subscription_id=subscription_id,
+        skip=skip,
+        limit=limit,
+    )
+# ============================================================
+# Subscription Retrieval APIs
+# ============================================================
+
+from app.schemas import SubscriptionDetailsResponse
+
+from app.services.subscription_query_service import (
+    list_subscriptions,
+    get_subscription_details,
+)
+
+
+@router.get(
+    "",
+    response_model=list[SubscriptionResponse],
+    summary="List customer subscriptions",
+)
+def retrieve_subscriptions(
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+    ),
+
+    status: str | None = Query(default=None),
+
+    customer_id: int | None = Query(
+        default=None,
+        gt=0,
+    ),
+
+    plan_id: int | None = Query(
+        default=None,
+        gt=0,
+    ),
+
+    skip: int = Query(
+        default=0,
+        ge=0,
+    ),
+
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(get_current_user),
+):
+    return list_subscriptions(
+        db=db,
+        search=search,
+        status=status,
+        customer_id=customer_id,
+        plan_id=plan_id,
+        skip=skip,
+        limit=limit,
+    )
+
+
+@router.get(
+    "/{subscription_id}",
+    response_model=SubscriptionDetailsResponse,
+    summary="Get complete subscription details",
+)
+def retrieve_subscription_details(
+    subscription_id: int = Path(..., gt=0),
+
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(get_current_user),
+):
+    return get_subscription_details(
+        db=db,
+        subscription_id=subscription_id,
     )

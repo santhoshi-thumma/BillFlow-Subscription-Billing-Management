@@ -282,3 +282,224 @@ class InvoiceResponse(BaseModel):
     model_config = ConfigDict(
         from_attributes=True
     )
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
+from typing import Literal
+
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    AliasChoices,
+    model_validator,
+)
+
+
+class ProrationAdjustmentType(str, Enum):
+    UPGRADE = "upgrade"
+    DOWNGRADE = "downgrade"
+    LATERAL = "lateral"
+
+
+class ProrationPreviewRequest(BaseModel):
+
+
+    model_config = ConfigDict(extra="forbid")
+
+    new_plan_id: int = Field(
+        gt=0,
+        description="ID of the selected new plan",
+    )
+
+
+class ProrationPlanChangeRequest(BaseModel):
+
+
+    model_config = ConfigDict(extra="forbid")
+
+    new_plan_id: int = Field(
+        gt=0,
+        validation_alias=AliasChoices(
+            "new_plan_id",
+            "plan_id",
+        ),
+        description="ID of the selected new plan",
+    )
+
+    request_id: str | None = Field(
+        default=None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="Unique request identifier",
+    )
+    expected_old_plan_id: int | None = Field(
+        default=None,
+        gt=0,
+    )
+
+    expected_net_amount: Decimal | None = Field(
+        default=None,
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    expected_effective_date: date | None = None
+
+    @model_validator(mode="after")
+    def validate_preview_confirmation(self):
+
+        values = (
+            self.expected_old_plan_id,
+            self.expected_net_amount,
+            self.expected_effective_date,
+        )
+
+        if any(value is not None for value in values):
+            if any(value is None for value in values):
+                raise ValueError(
+                    "All preview confirmation fields "
+                    "must be provided together"
+                )
+
+        return self
+
+
+class ProrationPreviewResponse(BaseModel):
+    """
+    Financial preview displayed before confirming
+    a subscription upgrade or downgrade.
+    """
+
+    subscription_id: int
+    billing_cycle_id: int
+    invoice_id: int
+
+    old_plan_id: int
+    old_plan_name: str
+    old_plan_price: Decimal
+
+    new_plan_id: int
+    new_plan_name: str
+    new_plan_price: Decimal
+
+    billing_interval: Literal["monthly", "yearly"]
+
+    cycle_start_date: date
+    cycle_end_date: date
+    renewal_date: date
+    effective_date: date
+
+    total_days: int = Field(gt=0)
+    remaining_days: int = Field(ge=0)
+
+    credit_amount: Decimal = Field(ge=0)
+    charge_amount: Decimal = Field(ge=0)
+    net_amount: Decimal
+
+    amount_due: Decimal = Field(ge=0)
+    customer_credit: Decimal = Field(ge=0)
+
+    adjustment_type: ProrationAdjustmentType
+
+    currency: Literal["INR"] = "INR"
+
+    @model_validator(mode="after")
+    def validate_financial_details(self):
+
+        if self.remaining_days > self.total_days:
+            raise ValueError(
+                "Remaining days cannot exceed total days"
+            )
+
+        expected_net = (
+            self.charge_amount - self.credit_amount
+        )
+
+        if self.net_amount != expected_net:
+            raise ValueError(
+                "Invalid net adjustment amount"
+            )
+
+        if self.amount_due != max(
+            self.net_amount,
+            Decimal("0.00"),
+        ):
+            raise ValueError(
+                "Invalid amount due"
+            )
+
+        if self.customer_credit != max(
+            -self.net_amount,
+            Decimal("0.00"),
+        ):
+            raise ValueError(
+                "Invalid customer credit"
+            )
+
+        return self
+
+
+class ProrationAdjustmentResponse(BaseModel):
+    """
+    Response representing a stored proration adjustment.
+    """
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+
+    subscription_id: int
+    billing_cycle_id: int
+    invoice_id: int
+
+    old_plan_id: int
+    new_plan_id: int
+
+    old_plan_name: str
+    new_plan_name: str
+
+    old_plan_price: Decimal
+    new_plan_price: Decimal
+
+    total_days: int
+    remaining_days: int
+
+    credit_amount: Decimal
+    charge_amount: Decimal
+    net_amount: Decimal
+
+    adjustment_type: ProrationAdjustmentType
+
+    request_id: str
+    effective_date: date
+
+    performed_by: str
+    created_at: datetime
+
+class SubscriptionBillingDetails(BaseModel):
+
+    billing_cycle_id: int
+    cycle_start_date: date
+    cycle_end_date: date
+    renewal_date: date
+    total_days: int
+    remaining_days: int
+    status: str
+
+
+class SubscriptionDetailsResponse(SubscriptionResponse):
+
+    customer_name: str
+    customer_email: str
+    company_name: str | None = None
+
+    plan_name: str
+    plan_price: Decimal
+    billing_interval: Literal["monthly", "yearly"]
+    plan_archived: bool
+
+    billing_cycle: SubscriptionBillingDetails | None = None

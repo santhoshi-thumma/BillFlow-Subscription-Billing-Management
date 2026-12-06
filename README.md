@@ -240,3 +240,313 @@ Test coverage includes:
 - [ ] Milestone 3 - Admin Dashboard and Subscription Metrics
 
 ---
+---
+
+## Milestone 2 — Task 2: Proration and Plan Change Management
+
+### Overview
+
+BillFlow supports mid-cycle subscription upgrades and downgrades through a financial proration engine. The system calculates adjustments based on the unused portion of the current plan and the remaining cost of the newly selected plan.
+
+The implementation preserves historical invoices, maintains financial adjustment records and provides detailed audit trails.
+
+### Key Features
+
+- Mid-cycle subscription upgrades and downgrades.
+- Calendar-based proration calculations.
+- Monthly and yearly billing cycle support.
+- Decimal-based financial calculations.
+- Real-time proration preview before confirmation.
+- Financial adjustment history.
+- Duplicate financial request protection.
+- Stale preview detection when confirmation fields are supplied.
+- Transactional subscription updates and audit logging.
+- Original invoice preservation.
+- Authenticated REST API endpoints.
+- Responsive subscription management dashboard.
+
+### Proration Calculation
+
+Proration is calculated using the actual duration of the current billing cycle.
+
+**Formula:**
+
+```
+Total Days = Renewal Date - Cycle Start Date
+
+Remaining Days = Renewal Date - Effective Date
+
+Unused Plan Credit =
+    Old Plan Price × Remaining Days / Total Days
+
+New Plan Charge =
+    New Plan Price × Remaining Days / Total Days
+
+Net Adjustment =
+    New Plan Charge - Unused Plan Credit
+```
+
+Financial amounts are rounded to two decimal places using Decimal arithmetic and ROUND_HALF_UP.
+
+### Example: Subscription Upgrade
+
+| Parameter | Value |
+|---|---:|
+| Current Plan | Professional Plus |
+| Current Plan Price | INR 1,199.00 |
+| New Plan | Business |
+| New Plan Price | INR 1,799.00 |
+| Total Billing Days | 31 |
+| Remaining Days | 30 |
+| Unused Plan Credit | INR 1,160.32 |
+| New Plan Charge | INR 1,740.97 |
+| Net Adjustment | INR 580.65 |
+
+The upgrade generates an additional financial adjustment of INR 580.65 before tax.
+
+### Example: Subscription Downgrade
+
+| Parameter | Value |
+|---|---:|
+| Current Plan | Business |
+| New Plan | Professional Plus |
+| Unused Plan Credit | INR 1,740.97 |
+| New Plan Charge | INR 1,160.32 |
+| Net Adjustment | INR -580.65 |
+| Customer Credit | INR 580.65 |
+
+The downgrade records a customer credit without modifying the original invoice.
+
+### Adjustment Types
+
+| Type | Description |
+|---|---|
+| Upgrade | New plan price is greater than the current billed plan price |
+| Downgrade | New plan price is lower than the current billed plan price |
+| Lateral | Both plans have the same price |
+
+### System Architecture
+
+```
+Subscription Management Dashboard
+              |
+              v
+       FastAPI REST API
+              |
+              v
+      Proration Service
+              |
+              v
+  Subscription and Plan Validation
+              |
+              v
+    Financial Adjustment Engine
+              |
+              v
+     Transaction Management
+              |
+              v
+          PostgreSQL
+              |
+              +-- Subscriptions
+              +-- Billing Cycles
+              +-- Invoices
+              +-- Proration Adjustments
+              +-- Audit Logs
+```
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /subscriptions | List and filter subscriptions |
+| GET | /subscriptions/{id} | Retrieve complete subscription details |
+| POST | /subscriptions/{id}/proration-preview | Calculate financial preview |
+| POST | /subscriptions/{id}/change-plan | Execute subscription plan change |
+| GET | /subscriptions/{id}/plan-changes | Retrieve financial adjustment history |
+
+All endpoints require authentication.
+
+### Proration Preview Request
+
+```json
+{
+    "new_plan_id": 5
+}
+```
+
+### Plan Change Confirmation Request
+
+```json
+{
+    "new_plan_id": 5,
+    "request_id": "billflow-upgrade-demo-001",
+    "expected_old_plan_id": 2,
+    "expected_net_amount": "580.65",
+    "expected_effective_date": "2026-12-06"
+}
+```
+
+The values above are illustrative. Confirmation values must match the latest preview generated for the selected subscription.
+
+The three preview confirmation fields must be provided together when confirmation validation is requested.
+
+### Database Design
+
+The proration_adjustments table stores financial adjustment records.
+
+| Column | Purpose |
+|---|---|
+| id | Unique adjustment identifier |
+| subscription_id | Associated subscription |
+| billing_cycle_id | Associated billing cycle |
+| invoice_id | Original invoice reference |
+| old_plan_id | Previous plan identifier |
+| new_plan_id | Selected plan identifier |
+| old_plan_name | Previous plan name snapshot |
+| new_plan_name | Selected plan name snapshot |
+| old_plan_price | Previous billed price |
+| new_plan_price | Selected plan price |
+| total_days | Total billing cycle duration |
+| remaining_days | Unused billing cycle duration |
+| credit_amount | Unused plan credit |
+| charge_amount | Remaining new plan charge |
+| net_amount | Final financial adjustment |
+| adjustment_type | Upgrade, downgrade or lateral |
+| request_id | Unique financial request identifier |
+| effective_date | Effective plan change date |
+| performed_by | User responsible for the operation |
+| created_at | Adjustment creation timestamp |
+
+Database constraints enforce financial consistency, valid adjustment types and unique request identifiers.
+
+### Database Migration
+
+For an existing BillFlow database, execute:
+
+```bash
+python -m migrations.002_create_proration_adjustments
+```
+
+The migration creates the proration adjustments table if it does not already exist.
+
+### Transaction Protection
+
+The plan change service performs the following operations:
+
+1. Lock the subscription record.
+2. Check for an existing financial request identifier.
+3. Validate subscription eligibility.
+4. Calculate the latest proration preview.
+5. Validate supplied confirmation values.
+6. Create the financial adjustment.
+7. Update the subscription plan.
+8. Generate a detailed audit log.
+9. Commit the changes together.
+
+Errors before a successful commit trigger transaction rollback.
+
+### Subscription Management Dashboard
+
+The subscription management interface is available at:
+
+```
+http://127.0.0.1:8000/home/subscriptions
+```
+
+Dashboard features include:
+
+- Subscription search and status filtering.
+- Customer and subscription details.
+- Current plan information.
+- Billing cycle information.
+- Available plan selection.
+- Financial adjustment preview.
+- Plan change confirmation.
+- Upgrade and downgrade history.
+- Authentication and error notifications.
+
+### Project Structure Additions
+
+```
+app/
+├── services/
+│   ├── proration_service.py
+│   └── subscription_query_service.py
+├── templates/
+│   └── subscriptions.html
+└── static/
+    ├── subscriptions.css
+    └── subscriptions.js
+
+migrations/
+└── 002_create_proration_adjustments.py
+
+tests/
+├── test_proration_service.py
+├── test_plan_change_service.py
+├── test_proration_api.py
+└── test_subscription_query_api.py
+```
+
+### Automated Testing
+
+Milestone 2 Task 2 introduces 164 automated test cases.
+
+| Testing Module | Test Cases |
+|---|---:|
+| Proration calculations | 24 |
+| Billing cycle calculations | 13 |
+| Plan change service | 10 |
+| Proration Preview API | 21 |
+| Plan Change API | 23 |
+| Plan Change History API | 18 |
+| Transaction protection | 13 |
+| Subscription retrieval and security | 42 |
+| **Total** | **164** |
+
+Run all Task 2 tests:
+
+```bash
+python -m unittest tests.test_proration_service tests.test_plan_change_service tests.test_proration_api tests.test_subscription_query_api -v
+```
+
+Run the complete application regression suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Security and Validation
+
+- JWT-based authentication.
+- Request schema validation.
+- Financial decimal precision validation.
+- Archived plan restrictions.
+- Subscription status validation.
+- Pagination limits.
+- Search wildcard escaping.
+- Duplicate financial request protection.
+- Database transaction rollback handling.
+- Detailed audit logging.
+
+### Current Limitations and Future Enhancements
+
+- Mid-cycle financial plan changes require matching billing intervals.
+- Financial proration applies to active subscriptions.
+- Trial plan changes retain their non-financial behaviour.
+- Persistent duplicate request protection currently applies to financial adjustments.
+- Preview confirmation fields remain optional for API compatibility.
+- Proration adjustments are recorded separately from historical invoices.
+- Financial adjustments are calculated before tax.
+- Payment collection and customer credit settlement require further integration.
+- Role-based authorization and customer-level data isolation require future implementation.
+- Automated mock tests do not replace real database concurrency and transaction integration testing.
+
+### Milestone Status
+
+Milestone 2 Task 2 implementation and regression verification are complete for the current internship development scope.
+
+The next development phase is the Mock Payment Gateway and Webhook Integration.
+
+---

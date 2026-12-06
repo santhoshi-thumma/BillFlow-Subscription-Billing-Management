@@ -162,6 +162,17 @@ def invoice_dashboard_page(request: Request):
         request=request,
         name="invoices.html"
     )
+# Subscription management dashboard
+@app.get(
+    "/home/subscriptions",
+    response_class=HTMLResponse,
+    include_in_schema=False
+)
+def subscriptions_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="subscriptions.html"
+    )
 @app.get(
     "/scheduler/status",
     tags=["Billing Scheduler"],

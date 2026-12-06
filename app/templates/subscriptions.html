@@ -1,0 +1,1127 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="BillFlow subscription management and plan changes">
+
+    <title>Subscriptions | BillFlow</title>
+
+    <link rel="stylesheet"
+          href="/static/subscriptions.css">
+
+    <script src="/static/subscriptions.js" defer></script>
+</head>
+
+<body>
+
+    <!-- ================================================
+         Authentication Loading Screen
+    ================================================= -->
+
+    <div id="pageLoader"
+         class="page-loader"
+         role="status">
+
+        <div class="loader-spinner"></div>
+
+        <h2>BillFlow</h2>
+
+        <p>Loading your workspace...</p>
+
+    </div>
+
+
+    <!-- ================================================
+         Application Workspace
+    ================================================= -->
+
+    <div id="appShell"
+         class="app-shell"
+         hidden>
+
+
+        <!-- ============================================
+             Sidebar
+        ============================================= -->
+
+        <aside id="sidebar" class="sidebar">
+
+            <a href="/home" class="brand">
+
+                <div class="brand-icon">B</div>
+
+                <div class="brand-text">
+
+                    <h2>BillFlow</h2>
+
+                    <span>Billing Management</span>
+
+                </div>
+
+            </a>
+
+            <div class="sidebar-label">
+                WORKSPACE
+            </div>
+
+            <nav class="sidebar-nav"
+                 aria-label="Main navigation">
+
+                <a href="/home"
+                   class="nav-link">
+
+                    <span class="nav-icon">▦</span>
+
+                    Dashboard
+
+                </a>
+
+                <span class="nav-link nav-disabled"
+                      aria-disabled="true">
+
+                    <span class="nav-icon">◎</span>
+
+                    Customers
+
+                </span>
+
+                <span class="nav-link nav-disabled"
+                      aria-disabled="true">
+
+                    <span class="nav-icon">▤</span>
+
+                    Plans
+
+                </span>
+
+                <a href="/home/subscriptions"
+                   class="nav-link active"
+                   aria-current="page">
+
+                    <span class="nav-icon">↻</span>
+
+                    Subscriptions
+
+                </a>
+
+                <a href="/home/invoices"
+                   class="nav-link">
+
+                    <span class="nav-icon">▧</span>
+
+                    Invoices
+
+                </a>
+
+                <span class="nav-link nav-disabled"
+                      aria-disabled="true">
+
+                    <span class="nav-icon">▱</span>
+
+                    Payments
+
+                </span>
+
+                <span class="nav-link nav-disabled"
+                      aria-disabled="true">
+
+                    <span class="nav-icon">☷</span>
+
+                    Audit Logs
+
+                </span>
+
+            </nav>
+
+            <div class="sidebar-footer">
+
+                <div class="system-status">
+
+                    <span class="status-dot"></span>
+
+                    <span>BillFlow Workspace</span>
+
+                </div>
+
+                <p>Version 1.0.0</p>
+
+            </div>
+
+        </aside>
+
+
+        <!-- ============================================
+             Main Workspace
+        ============================================= -->
+
+        <main class="main-content">
+
+            <!-- Top Navigation -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button id="menuToggle"
+                            class="icon-button"
+                            type="button"
+                            aria-label="Toggle sidebar"
+                            aria-expanded="false">
+
+                        ☰
+
+                    </button>
+
+                    <div class="breadcrumb">
+
+                        <a href="/home">Workspace</a>
+
+                        <span>/</span>
+
+                        <strong>Subscriptions</strong>
+
+                    </div>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <div class="user-profile">
+
+                        <div id="userAvatar"
+                             class="user-avatar">
+
+                            U
+
+                        </div>
+
+                        <div class="user-info">
+
+                            <strong id="userName">
+                                User
+                            </strong>
+
+                            <span id="userEmail">
+                                Authenticated user
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <button id="logoutBtn"
+                            class="button button-secondary"
+                            type="button">
+
+                        Sign Out
+
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- ========================================
+                 Page Heading
+            ========================================= -->
+
+            <section class="page-heading">
+
+                <div>
+
+                    <div class="eyebrow">
+                        SUBSCRIPTION OPERATIONS
+                    </div>
+
+                    <h1>Subscription Management</h1>
+
+                    <p>
+                        Manage subscription plans, preview
+                        prorated charges and review billing
+                        adjustments.
+                    </p>
+
+                </div>
+
+                <button id="refreshBtn"
+                        class="button button-secondary"
+                        type="button">
+
+                    ↻ Refresh Data
+
+                </button>
+
+            </section>
+
+
+            <!-- Notifications -->
+
+            <div id="notification"
+                 class="notification"
+                 role="status"
+                 aria-live="polite"
+                 hidden>
+
+            </div>
+
+
+            <!-- ========================================
+                 Subscription Selector
+            ========================================= -->
+
+            <section class="panel selector-panel">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h2>Select Subscription</h2>
+
+                        <p>
+                            Choose a subscription to manage
+                            its current plan.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="filter-grid">
+
+                    <div class="form-group">
+
+                        <label for="subscriptionSearch">
+                            Search subscriptions
+                        </label>
+
+                        <input id="subscriptionSearch"
+                               type="search"
+                               placeholder="Customer, plan or ID"
+                               maxlength="100">
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="statusFilter">
+                            Subscription status
+                        </label>
+
+                        <select id="statusFilter">
+
+                            <option value="">
+                                All statuses
+                            </option>
+
+                            <option value="active" selected>
+                                Active
+                            </option>
+
+                            <option value="trial">
+                                Trial
+                            </option>
+
+                            <option value="past_due">
+                                Past Due
+                            </option>
+
+                            <option value="paused">
+                                Paused
+                            </option>
+
+                            <option value="cancelled">
+                                Cancelled
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="subscriptionSelect">
+                            Subscription
+                        </label>
+
+                        <select id="subscriptionSelect">
+
+                            <option value="">
+                                Select a subscription
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="pagination">
+
+                    <button id="subscriptionPrevBtn"
+                            class="button button-secondary"
+                            type="button"
+                            disabled>
+
+                        Previous
+
+                    </button>
+
+                    <span id="subscriptionPageInfo">
+                        Page 1
+                    </span>
+
+                    <button id="subscriptionNextBtn"
+                            class="button button-secondary"
+                            type="button"
+                            disabled>
+
+                        Next
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- Empty Selection State -->
+
+            <section id="emptyState"
+                     class="panel empty-state">
+
+                <div class="empty-icon">↻</div>
+
+                <h2>No subscription selected</h2>
+
+                <p>
+                    Select a subscription to view its
+                    plan, billing cycle and change history.
+                </p>
+
+            </section>
+
+
+            <!-- ========================================
+                 Subscription Details Workspace
+            ========================================= -->
+
+            <div id="subscriptionWorkspace" hidden>
+
+
+                <!-- Current Subscription Information -->
+
+                <section class="overview-grid">
+
+                    <article class="panel current-plan-card">
+
+                        <div class="card-topline">
+
+                            <span class="eyebrow">
+                                CURRENT PLAN
+                            </span>
+
+                            <span id="subscriptionStatus"
+                                  class="status-badge">
+
+                                —
+
+                            </span>
+
+                        </div>
+
+                        <span id="subscriptionId"
+                              class="muted-text">
+
+                            Subscription #—
+
+                        </span>
+
+                        <h2 id="currentPlanName">—</h2>
+
+                        <div class="plan-price">
+
+                            <strong id="currentPlanPrice">
+                                ₹0.00
+                            </strong>
+
+                            <span id="currentBillingInterval">
+                                / —
+                            </span>
+
+                        </div>
+
+                        <p class="muted-text">
+                            Current catalog price
+                        </p>
+
+                        <div class="detail-divider"></div>
+
+                        <dl class="detail-list">
+
+                            <div>
+
+                                <dt>Customer</dt>
+
+                                <dd id="customerName">—</dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt>Email</dt>
+
+                                <dd id="customerEmail">—</dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt>Company</dt>
+
+                                <dd id="customerCompany">—</dd>
+
+                            </div>
+
+                            <div>
+
+                                <dt>Start date</dt>
+
+                                <dd id="subscriptionStartDate">
+                                    —
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                    </article>
+
+
+                    <!-- Billing Cycle Information -->
+
+                    <article class="panel billing-cycle-card">
+
+                        <div class="card-topline">
+
+                            <span class="eyebrow">
+                                BILLING CYCLE
+                            </span>
+
+                            <span class="card-symbol">◷</span>
+
+                        </div>
+
+                        <h2>Billing Overview</h2>
+
+                        <div id="billingCycleEmpty"
+                             class="inline-notice"
+                             hidden>
+
+                            No current billing cycle available.
+
+                        </div>
+
+                        <div id="billingCycleContent" hidden>
+
+                            <div class="renewal-display">
+
+                                <span>Next renewal</span>
+
+                                <strong id="renewalDate">
+                                    —
+                                </strong>
+
+                            </div>
+
+                            <dl class="detail-list">
+
+                                <div>
+
+                                    <dt>Cycle start</dt>
+
+                                    <dd id="cycleStartDate">
+                                        —
+                                    </dd>
+
+                                </div>
+
+                                <div>
+
+                                    <dt>Cycle end</dt>
+
+                                    <dd id="cycleEndDate">
+                                        —
+                                    </dd>
+
+                                </div>
+
+                                <div>
+
+                                    <dt>Total days</dt>
+
+                                    <dd id="totalDays">—</dd>
+
+                                </div>
+
+                                <div>
+
+                                    <dt>Remaining days</dt>
+
+                                    <dd id="remainingDays">
+                                        —
+                                    </dd>
+
+                                </div>
+
+                            </dl>
+
+                            <div class="billing-progress">
+
+                                <div class="progress-label">
+
+                                    <span>Cycle progress</span>
+
+                                    <strong id="cycleProgressText">
+                                        0%
+                                    </strong>
+
+                                </div>
+
+                                <progress id="cycleProgressBar"
+                                          value="0"
+                                          max="100"
+                                          aria-label="Billing cycle progress">
+
+                                    0%
+
+                                </progress>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- ====================================
+                     Available Subscription Plans
+                ===================================== -->
+
+                <section class="panel plans-panel">
+
+                    <div class="section-heading">
+
+                        <div>
+
+                            <div class="eyebrow">
+                                PLAN CONFIGURATION
+                            </div>
+
+                            <h2>Choose a New Plan</h2>
+
+                            <p>
+                                Select an eligible plan to
+                                calculate your billing adjustment.
+                            </p>
+
+                        </div>
+
+                        <span class="small-tag">
+                            Proration enabled
+                        </span>
+
+                    </div>
+
+                    <div id="planEligibilityNotice"
+                         class="inline-notice"
+                         role="status"
+                         hidden>
+
+                    </div>
+
+                    <div id="plansGrid"
+                         class="plans-grid">
+
+                        <!-- Dynamic plan cards -->
+
+                    </div>
+
+                    <div id="plansEmpty"
+                         class="empty-state"
+                         hidden>
+
+                        <h3>No eligible plans available</h3>
+
+                        <p>
+                            Available plans must support
+                            the current billing interval.
+                        </p>
+
+                    </div>
+
+                    <div class="panel-actions">
+
+                        <button id="previewBtn"
+                                class="button button-primary"
+                                type="button"
+                                disabled>
+
+                            Calculate Proration →
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ====================================
+                     Proration Preview
+                ===================================== -->
+
+                <section id="prorationPanel"
+                         class="panel proration-panel"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <div>
+
+                            <div class="eyebrow">
+                                FINANCIAL PREVIEW
+                            </div>
+
+                            <h2>Plan Change Summary</h2>
+
+                            <p>
+                                Review the calculated adjustment
+                                before confirming your plan change.
+                            </p>
+
+                        </div>
+
+                        <span id="adjustmentType"
+                              class="status-badge">
+
+                            —
+
+                        </span>
+
+                    </div>
+
+                    <div class="plan-transition">
+
+                        <div class="transition-plan">
+
+                            <span>Current plan</span>
+
+                            <strong id="previewOldPlan">
+                                —
+                            </strong>
+
+                            <span id="previewOldPrice">
+                                —
+                            </span>
+
+                        </div>
+
+                        <div class="transition-arrow">
+                            →
+                        </div>
+
+                        <div class="transition-plan">
+
+                            <span>New plan</span>
+
+                            <strong id="previewNewPlan">
+                                —
+                            </strong>
+
+                            <span id="previewNewPrice">
+                                —
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="proration-meta">
+
+                        <div>
+
+                            <span>Effective date</span>
+
+                            <strong id="effectiveDate">
+                                —
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Remaining billing days</span>
+
+                            <strong id="previewRemainingDays">
+                                —
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            <span>Related invoice</span>
+
+                            <strong id="previewInvoiceId">
+                                —
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <div class="financial-summary">
+
+                        <div class="financial-row">
+
+                            <span>Unused plan credit</span>
+
+                            <strong id="creditAmount"
+                                    class="credit-text">
+
+                                −₹0.00
+
+                            </strong>
+
+                        </div>
+
+                        <div class="financial-row">
+
+                            <span>New plan charge</span>
+
+                            <strong id="chargeAmount">
+
+                                +₹0.00
+
+                            </strong>
+
+                        </div>
+
+                        <div class="financial-row">
+
+                            <span>Net adjustment</span>
+
+                            <strong id="netAmount">
+
+                                ₹0.00
+
+                            </strong>
+
+                        </div>
+
+                        <div class="financial-total">
+
+                            <div>
+
+                                <span id="adjustmentTotalLabel">
+                                    Amount due
+                                </span>
+
+                                <p id="adjustmentDescription">
+                                    Prorated billing adjustment
+                                </p>
+
+                            </div>
+
+                            <strong id="adjustmentTotal">
+                                ₹0.00
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <div class="inline-notice">
+
+                        Adjustments are calculated before tax.
+                        Confirming records the adjustment
+                        without modifying the original invoice
+                        or processing a payment or refund.
+
+                    </div>
+
+                    <div class="panel-actions">
+
+                        <button id="cancelPreviewBtn"
+                                class="button button-secondary"
+                                type="button">
+
+                            Cancel
+
+                        </button>
+
+                        <button id="confirmPlanBtn"
+                                class="button button-primary"
+                                type="button"
+                                disabled>
+
+                            Confirm Plan Change
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ====================================
+                     Plan Change History
+                ===================================== -->
+
+                <section class="panel history-panel">
+
+                    <div class="section-heading">
+
+                        <div>
+
+                            <div class="eyebrow">
+                                BILLING ACTIVITY
+                            </div>
+
+                            <h2>Plan Change History</h2>
+
+                            <p>
+                                Review previously recorded
+                                proration adjustments.
+                            </p>
+
+                        </div>
+
+                        <button id="refreshHistoryBtn"
+                                class="button button-secondary"
+                                type="button">
+
+                            ↻ Refresh
+
+                        </button>
+
+                    </div>
+
+                    <div id="historyEmpty"
+                         class="empty-state"
+                         hidden>
+
+                        <div class="empty-icon">☷</div>
+
+                        <h3>No plan changes recorded</h3>
+
+                        <p>
+                            Financial adjustments will appear
+                            here after a confirmed plan change.
+                        </p>
+
+                    </div>
+
+                    <div id="historyTableWrapper"
+                         class="table-wrapper"
+                         hidden>
+
+                        <table class="history-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th scope="col">Date</th>
+
+                                    <th scope="col">Previous Plan</th>
+
+                                    <th scope="col">New Plan</th>
+
+                                    <th scope="col">Type</th>
+
+                                    <th scope="col">Credit</th>
+
+                                    <th scope="col">Charge</th>
+
+                                    <th scope="col">Adjustment</th>
+
+                                    <th scope="col">Performed By</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="historyTableBody">
+
+                                <!-- Dynamic history rows -->
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="pagination">
+
+                        <button id="historyPrevBtn"
+                                class="button button-secondary"
+                                type="button"
+                                disabled>
+
+                            Previous
+
+                        </button>
+
+                        <span id="historyPageInfo">
+                            Page 1
+                        </span>
+
+                        <button id="historyNextBtn"
+                                class="button button-secondary"
+                                type="button"
+                                disabled>
+
+                            Next
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+
+            <!-- Footer -->
+
+            <footer class="main-footer">
+
+                <span>
+                    BillFlow — Subscription Billing Management
+                </span>
+
+                <span>
+                    Proration &amp; Plan Change Engine
+                </span>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- ================================================
+         Plan Change Confirmation Dialog
+    ================================================= -->
+
+    <dialog id="confirmationDialog"
+            class="confirmation-dialog"
+            aria-labelledby="confirmationTitle">
+
+        <div class="dialog-content">
+
+            <div class="dialog-icon">↻</div>
+
+            <h2 id="confirmationTitle">
+                Confirm Plan Change
+            </h2>
+
+            <p>
+                Please review the details before
+                confirming this subscription plan change.
+            </p>
+
+            <div class="confirmation-details">
+
+                <div>
+
+                    <span>Previous plan</span>
+
+                    <strong id="confirmOldPlan">—</strong>
+
+                </div>
+
+                <div>
+
+                    <span>New plan</span>
+
+                    <strong id="confirmNewPlan">—</strong>
+
+                </div>
+
+                <div>
+
+                    <span id="confirmAmountLabel">
+                        Net adjustment
+                    </span>
+
+                    <strong id="confirmAmount">
+                        ₹0.00
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <div class="inline-notice">
+
+                This action updates the subscription
+                and records a financial adjustment
+                in the billing history and audit log.
+
+            </div>
+
+            <div id="confirmationError"
+                 class="notification"
+                 role="alert"
+                 hidden>
+
+            </div>
+
+            <div class="dialog-actions">
+
+                <button id="closeDialogBtn"
+                        class="button button-secondary"
+                        type="button">
+
+                    Go Back
+
+                </button>
+
+                <button id="executePlanChangeBtn"
+                        class="button button-primary"
+                        type="button"
+                        disabled>
+
+                    Confirm &amp; Apply
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+
+    <noscript>
+
+        <p>
+            JavaScript is required to use the
+            BillFlow subscription management workspace.
+        </p>
+
+    </noscript>
+
+</body>
+</html>

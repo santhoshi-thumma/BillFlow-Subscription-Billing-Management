@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,6 +24,7 @@
             <p class="nav-heading">WORKSPACE</p>
 
             <nav>
+
                 <a class="nav-item active" href="/home">
                     ▦ &nbsp; Dashboard
                 </a>
@@ -35,17 +37,18 @@
                     ♙ &nbsp; Customers
                 </span>
 
-                <span class="nav-item disabled">
+                <a class="nav-item" href="/home/subscriptions">
                     ↻ &nbsp; Subscriptions
-                </span>
+                </a>
 
                 <a class="nav-item" href="/home/invoices">
-    ▤ &nbsp; Invoices
-</a>
+                    ▤ &nbsp; Invoices
+                </a>
 
                 <span class="nav-item disabled">
                     ₹ &nbsp; Payments
                 </span>
+
             </nav>
 
             <div class="sidebar-bottom">
@@ -63,7 +66,9 @@
             <header class="topbar">
 
                 <div>
-                    <span class="muted">Workspace / Overview</span>
+                    <span class="muted">
+                        Workspace / Overview
+                    </span>
                 </div>
 
                 <div class="profile">
@@ -97,70 +102,129 @@
 
                 <div class="stats-grid">
 
+                    <!-- Subscription Plans -->
+
                     <article class="stat-card">
+
                         <span class="stat-icon">◫</span>
+
                         <p>Subscription Plans</p>
+
                         <h2>—</h2>
+
                         <small>Coming soon</small>
+
                     </article>
 
+                    <!-- Customers -->
+
                     <article class="stat-card">
+
                         <span class="stat-icon">♙</span>
+
                         <p>Customers</p>
+
                         <h2>—</h2>
+
                         <small>Coming soon</small>
+
                     </article>
 
+                    <!-- Subscription Management -->
+
                     <article class="stat-card">
+
                         <span class="stat-icon">↻</span>
+
                         <p>Subscriptions</p>
-                        <h2>—</h2>
-                        <small>Coming soon</small>
+
+                        <h2>Manage</h2>
+
+                        <small>
+                            Manage plans and billing adjustments
+                        </small>
+
+                        <br>
+
+                        <a href="/home/subscriptions"
+                           class="docs-link">
+
+                            Manage Subscriptions →
+
+                        </a>
+
                     </article>
 
+                    <!-- Invoice Management -->
+
                     <article class="stat-card">
-    <span class="stat-icon">₹</span>
 
-    <p>Invoices</p>
+                        <span class="stat-icon">₹</span>
 
-    <h2>Billing</h2>
+                        <p>Invoices</p>
 
-    <small>Manage subscription invoices</small>
+                        <h2>Billing</h2>
 
-    <br>
+                        <small>
+                            Manage subscription invoices
+                        </small>
 
-    <a href="/home/invoices" class="docs-link">
-        Manage Invoices →
-    </a>
-</article>
+                        <br>
+
+                        <a href="/home/invoices"
+                           class="docs-link">
+
+                            Manage Invoices →
+
+                        </a>
+
+                    </article>
 
                 </div>
+
+                <!-- Account Information -->
 
                 <section class="account-card">
 
                     <h2>Account information</h2>
 
                     <div class="account-row">
+
                         <span>Full name</span>
+
                         <strong id="profileName"></strong>
+
                     </div>
 
                     <div class="account-row">
+
                         <span>Email address</span>
+
                         <strong id="profileEmail"></strong>
+
                     </div>
 
                     <div class="account-row">
+
                         <span>Account status</span>
-                        <strong class="status-active">Active</strong>
+
+                        <strong class="status-active">
+                            Active
+                        </strong>
+
                     </div>
 
                     <div class="account-row">
+
                         <span>Authentication</span>
+
                         <strong>JWT Secured</strong>
+
                     </div>
 
                 </section>
+
+                <!-- Developer Resources -->
 
                 <section class="account-card">
 

@@ -477,3 +477,206 @@ class User(TimestampMixin, Base):
         default=True,
         nullable=False
     )
+
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Numeric,
+    Date,
+    DateTime,
+    ForeignKey,
+    CheckConstraint,
+    UniqueConstraint,
+    Index,
+    func,
+)
+
+
+class ProrationAdjustment(Base):
+    """
+    Stores financial adjustments generated when a customer
+    upgrades or downgrades an existing subscription plan.
+
+    Original invoices remain unchanged for financial integrity
+    and historical auditing.
+    """
+
+    __tablename__ = "proration_adjustments"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
+    )
+
+    subscription_id = Column(
+        Integer,
+        ForeignKey("subscriptions.id"),
+        nullable=False,
+    )
+
+    billing_cycle_id = Column(
+        Integer,
+        ForeignKey("billing_cycles.id"),
+        nullable=False,
+    )
+
+    invoice_id = Column(
+        Integer,
+        ForeignKey("invoices.id"),
+        nullable=False,
+    )
+
+    old_plan_id = Column(
+        Integer,
+        ForeignKey("plans.id"),
+        nullable=False,
+    )
+
+    new_plan_id = Column(
+        Integer,
+        ForeignKey("plans.id"),
+        nullable=False,
+    )
+
+    old_plan_name = Column(
+        String(100),
+        nullable=False,
+    )
+
+    new_plan_name = Column(
+        String(100),
+        nullable=False,
+    )
+
+    old_plan_price = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    new_plan_price = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    total_days = Column(
+        Integer,
+        nullable=False,
+    )
+
+    remaining_days = Column(
+        Integer,
+        nullable=False,
+    )
+
+    credit_amount = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    charge_amount = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    net_amount = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    adjustment_type = Column(
+        String(20),
+        nullable=False,
+    )
+
+    request_id = Column(
+        String(64),
+        nullable=False,
+    )
+
+    effective_date = Column(
+        Date,
+        nullable=False,
+    )
+
+    performed_by = Column(
+        String(255),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "request_id",
+            name="uq_proration_request_id",
+        ),
+
+        CheckConstraint(
+            "old_plan_id <> new_plan_id",
+            name="ck_proration_different_plans",
+        ),
+
+        CheckConstraint(
+            "old_plan_price >= 0",
+            name="ck_proration_old_price",
+        ),
+
+        CheckConstraint(
+            "new_plan_price >= 0",
+            name="ck_proration_new_price",
+        ),
+
+        CheckConstraint(
+            "total_days > 0",
+            name="ck_proration_total_days",
+        ),
+
+        CheckConstraint(
+            "remaining_days >= 0 "
+            "AND remaining_days <= total_days",
+            name="ck_proration_remaining_days",
+        ),
+
+        CheckConstraint(
+            "credit_amount >= 0",
+            name="ck_proration_credit",
+        ),
+
+        CheckConstraint(
+            "charge_amount >= 0",
+            name="ck_proration_charge",
+        ),
+
+        CheckConstraint(
+            "net_amount = charge_amount - credit_amount",
+            name="ck_proration_net_amount",
+        ),
+
+        CheckConstraint(
+            "adjustment_type IN "
+            "('upgrade', 'downgrade', 'lateral')",
+            name="ck_proration_adjustment_type",
+        ),
+
+        Index(
+            "ix_proration_subscription_date",
+            "subscription_id",
+            "effective_date",
+        ),
+
+        Index(
+            "ix_proration_billing_cycle",
+            "billing_cycle_id",
+        ),
+
+        Index(
+            "ix_proration_invoice",
+            "invoice_id",
+        ),
+    )
