@@ -686,3 +686,55 @@ python -m unittest discover -s tests -v
   originate from the refund management API.
 
 ---
+
+---
+
+## Milestone 2 - Task 5: Tax Calculation and PDF Invoice Generation
+
+### Implemented Features
+
+- Configurable invoice tax percentage.
+- Decimal-based financial calculations.
+- Automatic subtotal, tax and total calculation.
+- Persistent invoice tax information.
+- Professional BillFlow PDF invoices.
+- Customer and subscription information in PDFs.
+- Invoice status displayed in generated PDFs.
+- Authenticated PDF download functionality.
+- Invoice and PDF automated tests.
+
+### Financial Formulas
+
+Tax Amount = Subtotal × Tax Rate / 100
+
+Total Amount = Subtotal + Tax Amount
+
+### Example
+
+Subtotal: INR 1,799.00
+
+Tax Rate: 18%
+
+Tax Amount: INR 323.82
+
+Total Amount: INR 2,122.82
+
+### Implementation Files
+
+- app/services/invoice_service.py
+- app/services/pdf_service.py
+
+### Automated Testing
+
+- tests/test_invoice_api.py
+- tests/test_invoice_service.py
+- tests/test_pdf_api.py
+- tests/test_pdf_service.py
+
+### Limitations
+
+- Tax rates are configurable demonstration values.
+- Jurisdiction-specific tax compliance is not implemented.
+- PDF invoices are computer-generated billing documents.
+
+---
