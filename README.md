@@ -841,3 +841,66 @@ python -m unittest discover -s tests -v
   of the specified Recharts library.
 
 ---
+
+## Milestone 3 - Recharts Dashboard Integration
+
+BillFlow provides an interactive business analytics
+dashboard using React and Recharts.
+
+### Dashboard Features
+
+- Total customers and available plans
+- Active and cancelled subscriptions
+- Monthly Recurring Revenue (MRR)
+- Annual Recurring Revenue (ARR)
+- Churn rate and trial conversion rate
+- Gross collections and total refunds
+- Net collections and outstanding invoices
+- Interactive revenue bar chart
+- Subscription distribution donut chart
+- Recent business activity
+- Manual dashboard refresh
+- Responsive dashboard interface
+- JWT-authenticated API requests
+
+### Frontend Technologies
+
+- React
+- React DOM
+- Recharts
+- Esbuild
+- Node.js
+- npm
+
+### Build Frontend Charts
+
+Run the following commands from the project directory:
+
+    cd frontend
+    npm ci
+    npm run build
+    cd ..
+
+The generated JavaScript bundle is stored at:
+
+    app/static/dashboard-charts.bundle.js
+
+FastAPI serves the generated bundle locally.
+No external CDN is required during application use.
+
+### Run the Application
+
+    python -m uvicorn app.main:app --port 8000
+
+### Application URLs
+
+- Dashboard: http://127.0.0.1:8000/home
+- Sign in: http://127.0.0.1:8000/signin
+- API documentation: http://127.0.0.1:8000/docs
+
+### Dashboard API Endpoints
+
+- GET /dashboard/summary
+- GET /dashboard/revenue-by-plan
+- GET /dashboard/subscription-metrics
+- GET /dashboard/recent-activity

@@ -1,0 +1,444 @@
+
+/* ==========================================================
+   BILLFLOW BUSINESS ANALYTICS DASHBOARD
+   Milestone 3 - Recharts Integration
+   ========================================================== */
+
+#businessAnalytics {
+    width: 100%;
+    min-width: 0;
+    margin-top: 28px;
+    color: #172033;
+}
+
+#dashboard[hidden],
+#businessAnalytics [hidden] {
+    display: none !important;
+}
+
+
+/* ==========================================================
+   SECTION HEADINGS
+   ========================================================== */
+
+.analytics-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 28px 0 18px;
+}
+
+.analytics-heading h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #172033;
+    margin: 0 0 6px;
+}
+
+.analytics-heading p {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+}
+
+.analytics-muted {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+
+/* ==========================================================
+   REFRESH BUTTON
+   ========================================================== */
+
+.analytics-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #4f46e5;
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    padding: 11px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.analytics-btn:hover {
+    background: #4338ca;
+}
+
+.analytics-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.analytics-btn:focus-visible {
+    outline: 3px solid #a5b4fc;
+    outline-offset: 3px;
+}
+
+#analyticsUpdated {
+    margin: 0 0 18px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+#analyticsError {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-size: 13px;
+}
+
+
+/* ==========================================================
+   ANALYTICS METRIC CARDS
+   ========================================================== */
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 28px;
+}
+
+.analytics-card {
+    position: relative;
+    min-width: 0;
+    min-height: 175px;
+    background: #ffffff;
+    border: 1px solid #dfe6ef;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.025);
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.analytics-card:hover {
+    transform: translateY(-3px);
+    border-color: #c7d2fe;
+    box-shadow: 0 8px 24px rgba(79, 70, 229, 0.08);
+}
+
+.analytics-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: #eef2ff;
+    color: #4f46e5;
+    font-size: 21px;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+.analytics-card p {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0 0 8px;
+}
+
+.analytics-card h2 {
+    font-size: clamp(20px, 2vw, 28px);
+    font-weight: 750;
+    letter-spacing: -0.6px;
+    color: #172033;
+    margin: 0 0 10px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.analytics-card small {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================================
+   FINANCIAL METRIC COLORS
+   ========================================================== */
+
+#metricMRR,
+#metricARR {
+    color: #4f46e5;
+}
+
+#metricActive,
+#metricCollected,
+#metricNet,
+#metricConversion {
+    color: #15803d;
+}
+
+#metricCancelled,
+#metricRefunded,
+#metricChurn {
+    color: #b45309;
+}
+
+#metricOutstanding {
+    color: #b91c1c;
+}
+
+
+/* ==========================================================
+   ANALYTICS CHART PANELS
+   ========================================================== */
+
+.analytics-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.analytics-panel {
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #dfe6ef;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.025);
+}
+
+.analytics-charts .analytics-panel {
+    margin-bottom: 0;
+}
+
+.analytics-panel h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #172033;
+    margin: 0 0 8px;
+}
+
+.analytics-panel > p {
+    margin-top: 0;
+}
+
+
+/* ==========================================================
+   RECHARTS INTEGRATION
+   ========================================================== */
+
+.recharts-container {
+    width: 100%;
+    min-width: 0;
+    min-height: 300px;
+    margin-top: 20px;
+}
+
+.recharts-wrapper {
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.recharts-legend-wrapper {
+    font-size: 11px;
+}
+
+.recharts-default-tooltip {
+    border-radius: 10px !important;
+    box-shadow: 0 5px 20px rgba(15, 23, 42, 0.08);
+}
+
+.chart-empty {
+    min-height: 280px;
+    display: grid;
+    place-items: center;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+    padding: 20px;
+}
+
+
+/* ==========================================================
+   QUICK ACTION LINKS
+   ========================================================== */
+
+.quick-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.quick-actions a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #e0e7ff;
+    border-radius: 9px;
+    padding: 14px 12px;
+    text-decoration: none;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    transition: background 0.2s ease;
+}
+
+.quick-actions a:hover {
+    background: #e0e7ff;
+}
+
+
+/* ==========================================================
+   RECENT ACTIVITY TABLE
+   ========================================================== */
+
+.activity-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 18px;
+}
+
+.activity-table {
+    width: 100%;
+    min-width: 580px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.activity-table thead {
+    background: #f8fafc;
+}
+
+.activity-table th {
+    padding: 14px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.activity-table td {
+    padding: 15px 12px;
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.6;
+    border-bottom: 1px solid #eef2f7;
+    overflow-wrap: anywhere;
+}
+
+.activity-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.activity-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+#activityEmpty {
+    padding: 24px;
+    text-align: center;
+}
+
+
+/* ==========================================================
+   RESPONSIVE DASHBOARD
+   ========================================================== */
+
+@media (max-width: 1250px) {
+
+    .analytics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .quick-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1050px) {
+
+    .analytics-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+
+    .analytics-grid {
+        gap: 12px;
+    }
+
+    .analytics-card {
+        padding: 16px;
+        min-height: 150px;
+    }
+
+    .analytics-panel {
+        padding: 18px;
+    }
+
+    .analytics-heading h2 {
+        font-size: 19px;
+    }
+
+    .analytics-card h2 {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 550px) {
+
+    .analytics-grid,
+    .quick-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .analytics-heading {
+        align-items: flex-start;
+    }
+
+    .analytics-card {
+        min-height: auto;
+    }
+
+    .recharts-container {
+        min-height: 280px;
+    }
+
+    .recharts-wrapper {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .analytics-card,
+    .analytics-btn,
+    .quick-actions a {
+        transition: none;
+    }
+
+    .analytics-card:hover {
+        transform: none;
+    }
+}

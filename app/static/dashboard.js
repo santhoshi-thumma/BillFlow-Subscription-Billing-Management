@@ -4,6 +4,7 @@
 /*
  * BillFlow Business Analytics
  * Milestone 3 - Task 1
+ * React and Recharts Integration
  */
 
 (() => {
@@ -13,6 +14,12 @@
     const $ = id => document.getElementById(id);
 
     let loading = false;
+    let initialized = false;
+
+
+    // ========================================================
+    // FORMATTING UTILITIES
+    // ========================================================
 
     const currencyFormatter = new Intl.NumberFormat(
         "en-IN",
@@ -24,23 +31,47 @@
         }
     );
 
+
     function money(value) {
-        return currencyFormatter.format(Number(value ?? 0));
+
+        if (value === null || value === undefined) {
+            return "—";
+        }
+
+        const amount = Number(value);
+
+        return Number.isFinite(amount)
+            ? currencyFormatter.format(amount)
+            : "—";
     }
 
+
     function percentage(value) {
+
         if (value === null || value === undefined) {
             return "N/A";
         }
 
-        return `${Number(value).toFixed(2)}%`;
+        const amount = Number(value);
+
+        return Number.isFinite(amount)
+            ? `${amount.toFixed(2)}%`
+            : "N/A";
     }
+
 
     function setText(id, value) {
-        $(id).textContent = value ?? "—";
+
+        const element = $(id);
+
+        if (element) {
+            element.textContent = value ?? "—";
+        }
     }
 
+
     function formatDate(value) {
+
         if (!value) return "—";
 
         const date = new Date(value);
@@ -50,11 +81,14 @@
             : date.toLocaleString("en-IN");
     }
 
+
     function humanize(value) {
+
         return String(value || "")
             .replace(/_/g, " ")
             .replace(/\b\w/g, char => char.toUpperCase());
     }
+
 
     // ========================================================
     // AUTHENTICATED API REQUESTS
@@ -65,30 +99,41 @@
         const token = sessionStorage.getItem(TOKEN_KEY);
 
         if (!token) {
+
             window.location.replace("/signin");
+
             throw new Error("Authentication required");
         }
 
         const response = await fetch(path, {
+
             headers: {
                 Authorization: `Bearer ${token}`
             },
+
             cache: "no-store"
         });
 
         if (response.status === 401) {
+
             sessionStorage.removeItem(TOKEN_KEY);
+
             window.location.replace("/signin");
+
             throw new Error("Session expired");
         }
 
         if (!response.ok) {
+
             const data = await response.json()
                 .catch(() => null);
 
             throw new Error(
+
                 typeof data?.detail === "string"
+
                     ? data.detail
+
                     : `Analytics request failed (${response.status})`
             );
         }
@@ -96,26 +141,42 @@
         return await response.json();
     }
 
+
     // ========================================================
     // DASHBOARD SUMMARY
     // ========================================================
 
     function renderSummary(summary) {
 
-        setText("metricCustomers", summary.total_customers);
+        setText(
+            "metricCustomers",
+            summary.total_customers
+        );
 
-        setText("metricActive", summary.active_subscriptions);
+        setText(
+            "metricActive",
+            summary.active_subscriptions
+        );
 
         setText(
             "metricSubscriptionTotal",
             `${summary.total_subscriptions} total subscriptions`
         );
 
-        setText("metricMRR", money(summary.mrr));
+        setText(
+            "metricMRR",
+            money(summary.mrr)
+        );
 
-        setText("metricARR", money(summary.arr));
+        setText(
+            "metricARR",
+            money(summary.arr)
+        );
 
-        setText("metricPlans", summary.total_plans);
+        setText(
+            "metricPlans",
+            summary.total_plans
+        );
 
         setText(
             "metricCancelled",
@@ -134,8 +195,13 @@
 
         setText(
             "metricTrialDetails",
-            `${summary.converted_trials} of ` +
-            `${summary.total_trials} recorded trials converted`
+
+            Number(summary.total_trials) > 0
+
+                ? `${summary.converted_trials} of ` +
+                  `${summary.total_trials} recorded trials converted`
+
+                : "No recorded trial history"
         );
 
         setText(
@@ -159,182 +225,84 @@
         );
     }
 
+
     // ========================================================
-    // REVENUE BAR CHART
+    // RECHARTS REVENUE BAR CHART
     // ========================================================
 
     function renderRevenueChart(records) {
 
         const container = $("revenueChart");
 
-        container.replaceChildren();
+        if (!container) {
 
-        if (!records.length) {
-            container.textContent =
-                "No active recurring revenue available.";
-            return;
+            throw new Error(
+                "Revenue chart container is missing."
+            );
         }
 
-        const maximum = Math.max(
-            1,
-            ...records.map(record => Number(record.revenue))
+        if (
+            !window.BillFlowCharts ||
+            typeof window.BillFlowCharts.renderRevenue !== "function"
+        ) {
+
+            throw new Error(
+                "Recharts revenue component could not be loaded."
+            );
+        }
+
+        if (!Array.isArray(records)) {
+
+            throw new Error(
+                "Invalid revenue chart response."
+            );
+        }
+
+        window.BillFlowCharts.renderRevenue(
+            container,
+            records
         );
-
-        records.forEach(record => {
-
-            const item = document.createElement("div");
-
-            item.className = "revenue-item";
-
-            const label = document.createElement("div");
-
-            label.className = "revenue-label";
-
-            const name = document.createElement("span");
-
-            name.textContent = record.plan;
-
-            const amount = document.createElement("strong");
-
-            amount.textContent = money(record.revenue);
-
-            label.append(name, amount);
-
-            const track = document.createElement("div");
-
-            track.className = "revenue-track";
-
-            const fill = document.createElement("div");
-
-            fill.className = "revenue-fill";
-
-            const width = Math.max(
-                0,
-                Math.min(
-                    100,
-                    Number(record.revenue) / maximum * 100
-                )
-            );
-
-            fill.style.width = `${width}%`;
-
-            track.setAttribute(
-                "role",
-                "img"
-            );
-
-            track.setAttribute(
-                "aria-label",
-                `${record.plan}: ${money(record.revenue)}`
-            );
-
-            track.appendChild(fill);
-
-            item.append(label, track);
-
-            container.appendChild(item);
-        });
     }
 
+
     // ========================================================
-    // SUBSCRIPTION DONUT CHART
+    // RECHARTS SUBSCRIPTION DONUT CHART
     // ========================================================
 
     function renderSubscriptionChart(metrics) {
 
-        const categories = [
-            {
-                name: "Active",
-                count: Number(metrics.active),
-                color: "#16a34a"
-            },
-            {
-                name: "Trial",
-                count: Number(metrics.trial),
-                color: "#6366f1"
-            },
-            {
-                name: "Past due",
-                count: Number(metrics.past_due),
-                color: "#f59e0b"
-            },
-            {
-                name: "Paused",
-                count: Number(metrics.paused),
-                color: "#0ea5e9"
-            },
-            {
-                name: "Cancelled",
-                count: Number(metrics.cancelled),
-                color: "#64748b"
-            }
-        ];
+        const container = $("subscriptionChart");
 
-        const total = categories.reduce(
-            (sum, item) => sum + item.count,
-            0
-        );
+        if (!container) {
 
-        const chart = $("subscriptionChart");
+            throw new Error(
+                "Subscription chart container is missing."
+            );
+        }
 
-        const legend = $("subscriptionLegend");
+        if (
+            !window.BillFlowCharts ||
+            typeof window.BillFlowCharts.renderSubscriptions !== "function"
+        ) {
 
-        legend.replaceChildren();
+            throw new Error(
+                "Recharts subscription component could not be loaded."
+            );
+        }
 
-        setText("chartTotal", total);
+        if (!metrics || typeof metrics !== "object") {
 
-        let position = 0;
+            throw new Error(
+                "Invalid subscription metrics response."
+            );
+        }
 
-        const segments = [];
-
-        categories.forEach(item => {
-
-            if (total > 0 && item.count > 0) {
-
-                const end =
-                    position + item.count / total * 100;
-
-                segments.push(
-                    `${item.color} ${position}% ${end}%`
-                );
-
-                position = end;
-            }
-
-            const row = document.createElement("div");
-
-            row.className = "legend-row";
-
-            const dot = document.createElement("span");
-
-            dot.className = "legend-dot";
-
-            dot.style.background = item.color;
-
-            const name = document.createElement("span");
-
-            name.textContent = item.name;
-
-            const count = document.createElement("strong");
-
-            count.textContent = item.count;
-
-            row.append(dot, name, count);
-
-            legend.appendChild(row);
-        });
-
-        chart.style.background = segments.length
-            ? `conic-gradient(${segments.join(", ")})`
-            : "#e2e8f0";
-
-        chart.setAttribute(
-            "aria-label",
-            categories.map(
-                item => `${item.name}: ${item.count}`
-            ).join(", ")
+        window.BillFlowCharts.renderSubscriptions(
+            container,
+            metrics
         );
     }
+
 
     // ========================================================
     // RECENT ACTIVITY
@@ -344,15 +312,35 @@
 
         const tbody = $("activityRows");
 
+        const emptyMessage = $("activityEmpty");
+
+        if (!tbody) {
+
+            throw new Error(
+                "Recent activity table is missing."
+            );
+        }
+
+        if (!Array.isArray(records)) {
+
+            throw new Error(
+                "Invalid recent activity response."
+            );
+        }
+
         tbody.replaceChildren();
 
-        $("activityEmpty").hidden = records.length !== 0;
+        if (emptyMessage) {
+
+            emptyMessage.hidden = records.length !== 0;
+        }
 
         records.forEach(record => {
 
             const row = document.createElement("tr");
 
             const values = [
+
                 humanize(record.action),
 
                 `${humanize(record.entity_type)} ` +
@@ -376,6 +364,7 @@
         });
     }
 
+
     // ========================================================
     // LOAD COMPLETE ANALYTICS
     // ========================================================
@@ -384,13 +373,33 @@
 
         if (loading) return;
 
+        const refreshButton = $("refreshAnalytics");
+
+        const errorMessage = $("analyticsError");
+
+        if (!refreshButton || !errorMessage) {
+
+            console.error(
+                "Required dashboard elements are missing."
+            );
+
+            return;
+        }
+
         loading = true;
 
-        $("refreshAnalytics").disabled = true;
+        refreshButton.disabled = true;
 
-        $("analyticsError").hidden = true;
+        errorMessage.hidden = true;
 
-        setText("analyticsUpdated", "Refreshing analytics...");
+        errorMessage.textContent = "";
+
+        setText(
+            "analyticsUpdated",
+            "Refreshing analytics..."
+        );
+
+        const token = sessionStorage.getItem(TOKEN_KEY);
 
         try {
 
@@ -411,43 +420,70 @@
 
             ]);
 
+
+            // Prevent rendering after logout.
+
+            if (
+                !token ||
+                sessionStorage.getItem(TOKEN_KEY) !== token
+            ) {
+                return;
+            }
+
+
+            // Render dashboard data.
+
             renderSummary(summary);
+
+            renderActivity(activity);
 
             renderRevenueChart(revenue);
 
             renderSubscriptionChart(metrics);
 
-            renderActivity(activity);
+
+            // Display refresh timestamp.
 
             setText(
+
                 "analyticsUpdated",
-                `Last updated: ${new Date().toLocaleString("en-IN")}`
+
+                `Last updated: ${
+                    new Date().toLocaleString("en-IN")
+                }`
             );
 
         } catch (error) {
 
-            $("analyticsError").textContent = error.message;
+            errorMessage.textContent =
+                error.message || "Unable to load analytics.";
 
-            $("analyticsError").hidden = false;
+            errorMessage.hidden = false;
 
             setText(
+
                 "analyticsUpdated",
+
                 "Unable to refresh analytics. Displayed values may be outdated."
+            );
+
+            console.error(
+                "BillFlow analytics error:",
+                error
             );
 
         } finally {
 
             loading = false;
 
-            $("refreshAnalytics").disabled = false;
+            refreshButton.disabled = false;
         }
     }
 
-        // ========================================================
-    // INITIALIZATION
-    // ========================================================
 
-    let initialized = false;
+    // ========================================================
+    // AUTHENTICATED DASHBOARD INITIALIZATION
+    // ========================================================
 
     async function initialize() {
 
@@ -471,9 +507,20 @@
             return;
         }
 
+        const refreshButton = $("refreshAnalytics");
+
+        if (!refreshButton) {
+
+            console.error(
+                "Dashboard refresh button is missing."
+            );
+
+            return;
+        }
+
         initialized = true;
 
-        $("refreshAnalytics").addEventListener(
+        refreshButton.addEventListener(
             "click",
             loadAnalytics
         );
@@ -481,10 +528,17 @@
         await loadAnalytics();
     }
 
+
+    // Wait until auth.js verifies the user session.
+
     document.addEventListener(
         "billflow:authenticated",
         initialize
     );
+
+
+    // Also handle authentication that completed
+    // before this script initialized.
 
     if (document.readyState === "loading") {
 

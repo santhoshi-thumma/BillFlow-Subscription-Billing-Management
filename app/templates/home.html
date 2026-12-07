@@ -1,7 +1,9 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -11,13 +13,18 @@
 
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/dashboard.css">
-    <script src="/static/dashboard.js" defer></script>
-    <script src="/static/auth.js" defer></script>
+
+    <script src="/static/auth.js?v=3" defer></script>
+<script src="/static/dashboard-charts.bundle.js?v=3" defer></script>
+<script src="/static/dashboard.js?v=3" defer></script>
+
 </head>
 
 <body class="dashboard-body">
 
     <div id="dashboard" class="dashboard-layout" hidden>
+
+        <!-- SIDEBAR -->
 
         <aside class="sidebar">
 
@@ -48,8 +55,8 @@
                 </a>
 
                 <a class="nav-item" href="/home/payments">
-    ₹ &nbsp; Payments
-</a>
+                    ₹ &nbsp; Payments
+                </a>
 
             </nav>
 
@@ -63,128 +70,450 @@
 
         </aside>
 
+
+        <!-- MAIN DASHBOARD -->
+
         <main class="dashboard-main">
+
+            <!-- TOPBAR -->
 
             <header class="topbar">
 
                 <div>
+
                     <span class="muted">
                         Workspace / Overview
                     </span>
+
                 </div>
 
                 <div class="profile">
 
                     <span id="userEmail"></span>
 
-                    <button id="logoutBtn" class="logout-btn">
+                    <button id="logoutBtn"
+                            class="logout-btn"
+                            type="button">
+
                         Logout
+
                     </button>
 
                 </div>
 
             </header>
 
+
             <section class="dashboard-content">
+
+                <!-- WELCOME BANNER -->
 
                 <div class="welcome-banner">
 
-                    <span class="eyebrow">BILLING OVERVIEW</span>
+                    <span class="eyebrow">
+                        BILLING OVERVIEW
+                    </span>
 
                     <h1>
                         Welcome, <span id="userName"></span>!
                     </h1>
 
                     <p>
-                        Your subscription billing workspace
-                        is ready to use.
+                        Monitor your subscription business,
+                        recurring revenue and financial performance.
                     </p>
 
                 </div>
 
-                <div class="stats-grid">
 
-                    <!-- Subscription Plans -->
+                <!-- LIVE BUSINESS ANALYTICS -->
 
-                    <article class="stat-card">
+                <section id="businessAnalytics">
 
-                        <span class="stat-icon">◫</span>
+                    <div class="analytics-heading">
 
-                        <p>Subscription Plans</p>
+                        <div>
 
-                        <h2>—</h2>
+                            <h2>Business Analytics</h2>
 
-                        <small>Coming soon</small>
+                            <p>
+                                Live subscription and financial performance
+                            </p>
+
+                        </div>
+
+                        <button id="refreshAnalytics"
+                                class="analytics-btn"
+                                type="button">
+
+                            ↻ Refresh
+
+                        </button>
+
+                    </div>
+
+                    <p id="analyticsError"
+                       role="alert"
+                       hidden>
+                    </p>
+
+                    <p id="analyticsUpdated"
+                       class="analytics-muted"
+                       aria-live="polite">
+
+                        Loading analytics...
+
+                    </p>
+
+
+                    <!-- BUSINESS METRIC CARDS -->
+
+                    <div class="analytics-grid">
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">♙</span>
+
+                            <p>Total customers</p>
+
+                            <h2 id="metricCustomers">—</h2>
+
+                            <small>
+                                Registered billing customers
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">↻</span>
+
+                            <p>Active subscriptions</p>
+
+                            <h2 id="metricActive">—</h2>
+
+                            <small id="metricSubscriptionTotal">
+                                —
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">₹</span>
+
+                            <p>Monthly recurring revenue</p>
+
+                            <h2 id="metricMRR">—</h2>
+
+                            <small>
+                                Estimated monthly revenue
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">↗</span>
+
+                            <p>Annual recurring revenue</p>
+
+                            <h2 id="metricARR">—</h2>
+
+                            <small>
+                                Annualized recurring revenue
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">◫</span>
+
+                            <p>Available plans</p>
+
+                            <h2 id="metricPlans">—</h2>
+
+                            <small>
+                                Non-archived subscription plans
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">×</span>
+
+                            <p>Cancelled subscriptions</p>
+
+                            <h2 id="metricCancelled">—</h2>
+
+                            <small>
+                                Lifetime cancellations
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">%</span>
+
+                            <p>Churn rate</p>
+
+                            <h2 id="metricChurn">—</h2>
+
+                            <small>
+                                Lifetime cancellation ratio
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">✓</span>
+
+                            <p>Trial conversion rate</p>
+
+                            <h2 id="metricConversion">—</h2>
+
+                            <small id="metricTrialDetails">
+                                —
+                            </small>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- FINANCIAL OVERVIEW -->
+
+                    <div class="analytics-heading">
+
+                        <div>
+
+                            <h2>Financial Overview</h2>
+
+                            <p>
+                                Payment collections and outstanding balances
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="analytics-grid">
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">₹</span>
+
+                            <p>Gross collections</p>
+
+                            <h2 id="metricCollected">—</h2>
+
+                            <small>
+                                Total successful payment collections
+                                before refunds
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">↶</span>
+
+                            <p>Total refunds</p>
+
+                            <h2 id="metricRefunded">—</h2>
+
+                            <small>
+                                Total refunded payment amount
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">✓</span>
+
+                            <p>Net collections</p>
+
+                            <h2 id="metricNet">—</h2>
+
+                            <small>
+                                Gross collections minus refunds
+                            </small>
+
+                        </article>
+
+
+                        <article class="analytics-card">
+
+                            <span class="analytics-icon">▤</span>
+
+                            <p>Outstanding invoices</p>
+
+                            <h2 id="metricOutstanding">—</h2>
+
+                            <small>
+                                Unpaid and failed invoice balances
+                            </small>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- RECHARTS ANALYTICS -->
+
+                    <div class="analytics-charts">
+
+                        <!-- REVENUE BAR CHART -->
+
+                        <article class="analytics-panel">
+
+                            <h2>Revenue by plan</h2>
+
+                            <p class="analytics-muted">
+
+                                Monthly recurring revenue contribution
+
+                            </p>
+
+                            <div id="revenueChart"
+                                 class="recharts-container">
+                            </div>
+
+                        </article>
+
+
+                        <!-- SUBSCRIPTION DONUT CHART -->
+
+                        <article class="analytics-panel">
+
+                            <h2>Subscription distribution</h2>
+
+                            <p class="analytics-muted">
+
+                                Current subscription lifecycle status
+
+                            </p>
+
+                            <div id="subscriptionChart"
+                                 class="recharts-container">
+                            </div>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- QUICK ACTIONS -->
+
+                    <article class="analytics-panel">
+
+                        <h2>Quick actions</h2>
+
+                        <p class="analytics-muted">
+
+                            Access your billing management tools
+
+                        </p>
+
+                        <div class="quick-actions">
+
+                            <a href="/home/subscriptions">
+
+                                Manage subscriptions →
+
+                            </a>
+
+                            <a href="/home/invoices">
+
+                                Manage invoices →
+
+                            </a>
+
+                            <a href="/home/payments">
+
+                                Manage payments →
+
+                            </a>
+
+                            <a href="/docs">
+
+                                Explore REST APIs →
+
+                            </a>
+
+                        </div>
 
                     </article>
 
-                    <!-- Customers -->
 
-                    <article class="stat-card">
+                    <!-- RECENT ACTIVITY -->
 
-                        <span class="stat-icon">♙</span>
+                    <article class="analytics-panel">
 
-                        <p>Customers</p>
+                        <h2>Recent activity</h2>
 
-                        <h2>—</h2>
+                        <p class="analytics-muted">
 
-                        <small>Coming soon</small>
+                            Latest recorded business operations
 
-                    </article>
+                        </p>
 
-                    <!-- Subscription Management -->
+                        <div class="activity-table-wrapper">
 
-                    <article class="stat-card">
+                            <table class="activity-table">
 
-                        <span class="stat-icon">↻</span>
+                                <thead>
 
-                        <p>Subscriptions</p>
+                                    <tr>
 
-                        <h2>Manage</h2>
+                                        <th>Action</th>
 
-                        <small>
-                            Manage plans and billing adjustments
-                        </small>
+                                        <th>Entity</th>
 
-                        <br>
+                                        <th>Performed by</th>
 
-                        <a href="/home/subscriptions"
-                           class="docs-link">
+                                        <th>Date and time</th>
 
-                            Manage Subscriptions →
+                                    </tr>
 
-                        </a>
+                                </thead>
 
-                    </article>
+                                <tbody id="activityRows">
+                                </tbody>
 
-                    <!-- Invoice Management -->
+                            </table>
 
-                    <article class="stat-card">
+                        </div>
 
-                        <span class="stat-icon">₹</span>
+                        <p id="activityEmpty"
+                           class="analytics-muted"
+                           hidden>
 
-                        <p>Invoices</p>
+                            No recent activity available.
 
-                        <h2>Billing</h2>
-
-                        <small>
-                            Manage subscription invoices
-                        </small>
-
-                        <br>
-
-                        <a href="/home/invoices"
-                           class="docs-link">
-
-                            Manage Invoices →
-
-                        </a>
+                        </p>
 
                     </article>
 
-                </div>
+                </section>
 
-                <!-- Account Information -->
+
+                <!-- ACCOUNT INFORMATION -->
 
                 <section class="account-card">
 
@@ -211,7 +540,9 @@
                         <span>Account status</span>
 
                         <strong class="status-active">
+
                             Active
+
                         </strong>
 
                     </div>
@@ -226,18 +557,23 @@
 
                 </section>
 
-                <!-- Developer Resources -->
+
+                <!-- DEVELOPER RESOURCES -->
 
                 <section class="account-card">
 
                     <h2>Developer resources</h2>
 
                     <p class="muted">
+
                         Explore and test the backend REST APIs.
+
                     </p>
 
                     <a href="/docs" class="docs-link">
+
                         Open API documentation
+
                     </a>
 
                 </section>
@@ -248,9 +584,15 @@
 
     </div>
 
+
+    <!-- SESSION VERIFICATION -->
+
     <p id="loading" class="loading">
+
         Verifying your session...
+
     </p>
 
 </body>
+
 </html>
