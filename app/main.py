@@ -23,7 +23,7 @@ from app.config import settings
 from app.database import engine
 from app.routers import auth, subscriptions, plans, customers
 from app.routers import audit_logs
-
+from app.routers import dashboard
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -80,6 +80,7 @@ app.include_router(customers.router)
 app.include_router(billing.router)
 app.include_router(audit_logs.router)
 app.include_router(invoices.router)
+app.include_router(dashboard.router)
 app.include_router(payments.router)
 app.include_router(webhooks.router)
 # System API

@@ -843,3 +843,55 @@ class PaymentRefundResponse(BaseModel):
     duplicate_request: bool = False
 
     currency: Literal["INR"] = "INR"
+# ============================================================
+# MILESTONE 3 - DASHBOARD SCHEMAS
+# ============================================================
+
+class DashboardSummaryResponse(BaseModel):
+    total_customers: int
+    total_subscriptions: int
+    active_subscriptions: int
+    cancelled_subscriptions: int
+    total_plans: int
+    mrr: Decimal
+    arr: Decimal
+    churn_rate: Decimal
+    trial_conversion_rate: Decimal | None = None
+    total_trials: int
+    converted_trials: int
+    total_collected: Decimal
+    total_refunded: Decimal
+    net_collected: Decimal
+    outstanding_amount: Decimal
+    currency: str = "INR"
+
+
+class RevenueByPlanResponse(BaseModel):
+    plan_id: int
+    plan: str
+    billing_interval: str
+    active_subscriptions: int
+    revenue: Decimal
+    currency: str = "INR"
+
+
+class SubscriptionMetricsResponse(BaseModel):
+    total: int
+    active: int
+    trial: int
+    past_due: int
+    paused: int
+    cancelled: int
+    churn_rate: Decimal
+    trial_conversion_rate: Decimal | None = None
+    total_trials: int
+    converted_trials: int
+
+
+class DashboardActivityResponse(BaseModel):
+    id: int
+    entity_type: str
+    entity_id: int
+    action: str
+    performed_by: str
+    created_at: datetime

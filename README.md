@@ -738,3 +738,106 @@ Total Amount: INR 2,122.82
 - PDF invoices are computer-generated billing documents.
 
 ---
+
+---
+
+## Milestone 3 - Task 1: Admin Dashboard and Subscription Metrics
+
+### Overview
+
+BillFlow provides a live business analytics dashboard
+for monitoring subscription performance, recurring
+revenue, payment collections and financial activity.
+
+### Implemented Features
+
+- Total customer statistics.
+- Active and cancelled subscription statistics.
+- Available subscription plan statistics.
+- Monthly recurring revenue (MRR).
+- Annual recurring revenue (ARR).
+- Lifetime subscription cancellation ratio.
+- Historical trial conversion analytics.
+- Revenue distribution by subscription plan.
+- Subscription lifecycle distribution.
+- Gross payment collections.
+- Total refunds and net collections.
+- Outstanding invoice balances.
+- Recent business activity.
+- Responsive analytics dashboard.
+- Revenue bar chart and subscription donut chart.
+- Manual dashboard refresh.
+- JWT-authenticated analytics APIs.
+- Automated service and API tests.
+
+### Dashboard API Endpoints
+
+| Method | Endpoint |
+|--------|----------|
+| GET | /dashboard/summary |
+| GET | /dashboard/revenue-by-plan |
+| GET | /dashboard/subscription-metrics |
+| GET | /dashboard/recent-activity |
+
+### Financial Formulas
+
+Monthly Recurring Revenue:
+
+Monthly plan prices + Annual plan prices divided by 12,
+summed across active subscriptions.
+
+Annual Recurring Revenue:
+
+ARR = MRR x 12
+
+Lifetime Cancellation Ratio:
+
+Cancelled subscriptions / Total subscriptions x 100
+
+Trial Conversion Rate:
+
+Recorded trial-to-active conversions /
+Recorded trial subscriptions x 100
+
+Net Collections:
+
+Gross collections - Total refunds
+
+### Implementation Files
+
+- app/services/dashboard_service.py
+- app/routers/dashboard.py
+- app/static/dashboard.css
+- app/static/dashboard.js
+- app/static/auth.js
+- app/templates/home.html
+- tests/test_dashboard_service.py
+- tests/test_dashboard_api.py
+
+### Automated Testing
+
+Run dashboard tests:
+
+python -m unittest discover -s tests -p "test_dashboard_*.py" -v
+
+Run complete regression tests:
+
+python -m unittest discover -s tests -v
+
+### Security
+
+- JWT authentication protects analytics endpoints.
+- Dashboard operations are read-only.
+- User session verification precedes analytics loading.
+- Dynamic frontend content uses safe text rendering.
+
+### Current Limitations
+
+- Administrator-specific role authorization is pending.
+- Churn represents a lifetime cancellation ratio.
+- Trial conversion depends on available audit history.
+- MRR represents estimated recurring revenue.
+- Native CSS and JavaScript charts are used instead
+  of the specified Recharts library.
+
+---
