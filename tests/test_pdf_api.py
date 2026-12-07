@@ -34,7 +34,8 @@ class TestPDFAPI(unittest.TestCase):
             id=1,
             email="test@example.com",
             full_name="Test Administrator",
-            is_active=True
+            is_active=True,
+            role="admin",
         )
 
         self.invoice = SimpleNamespace(id=1)

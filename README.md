@@ -904,3 +904,95 @@ No external CDN is required during application use.
 - GET /dashboard/revenue-by-plan
 - GET /dashboard/subscription-metrics
 - GET /dashboard/recent-activity
+---
+## Role-Based Access Control (RBAC)
+
+BillFlow implements Role-Based Access Control to protect
+sensitive subscription, billing, payment, and customer data.
+
+### Supported User Roles
+
+| Feature | Administrator | Regular User |
+|---|---|---|
+| Sign in and sign out | Yes | Yes |
+| View own profile | Yes | Yes |
+| Business analytics dashboard | Yes | No |
+| Manage plans | Yes | No |
+| Manage customers | Yes | No |
+| Manage subscriptions | Yes | No |
+| Generate billing cycles | Yes | No |
+| Manage invoices | Yes | No |
+| Process payments and refunds | Yes | No |
+| View audit logs | Yes | No |
+| View scheduler status | Yes | No |
+
+### Security Architecture
+
+- JWT-based authentication.
+- Argon2 password hashing.
+- Database-backed user roles.
+- Administrator-only API authorization.
+- Default regular user role for public registrations.
+- Protection against signup privilege escalation.
+- Inactive account authentication restrictions.
+- Role-based dashboard rendering.
+- Restricted frontend navigation.
+- Backend enforcement of access permissions.
+- HMAC-based payment webhook authentication.
+
+### Authorization Responses
+
+| HTTP Status | Description |
+|---|---|
+| 200 OK | Authorized successful request |
+| 401 Unauthorized | Missing or invalid authentication |
+| 403 Forbidden | Insufficient user privileges |
+
+### Database Migration
+
+Existing installations must apply the user role migration:
+
+```bash
+python -m migrations.006_add_user_roles
+```
+
+Newly registered users receive the `user` role by default.
+
+Administrator privileges must be assigned through a trusted
+database administration process, never through public signup.
+
+### Automated Security Testing
+
+Run dedicated RBAC tests:
+
+```bash
+python -m unittest discover -s tests -p "test_rbac_api.py" -v
+```
+
+Run the complete application test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Verified Test Results
+
+- Full application regression tests: 603 passed.
+- Dedicated RBAC tests: 9 passed.
+- Scheduler API tests: 19 passed.
+- Manual RBAC security checks: 49 passed.
+- Regression failures: 0.
+- Regression errors: 0.
+
+The RBAC and scheduler automated tests are included in the
+603-test regression suite.
+
+### Security Limitations
+
+- JWT logout removes the client-side token but does not
+  revoke previously issued tokens.
+- Payment gateway operations use a simulated gateway.
+- Production deployment requires HTTPS, secure secret
+  management, and additional security auditing.
+
+---

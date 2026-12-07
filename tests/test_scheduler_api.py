@@ -31,7 +31,8 @@ class TestSchedulerAPI(unittest.TestCase):
             id=1,
             full_name="Test User",
             email="test@billflow.local",
-            is_active=True
+            is_active=True,
+            role="admin",
         )
 
         app.dependency_overrides[get_current_user] = (

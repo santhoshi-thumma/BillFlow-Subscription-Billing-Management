@@ -526,19 +526,19 @@ class User(TimestampMixin, Base):
         nullable=False
     )
 
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Numeric,
-    Date,
-    DateTime,
-    ForeignKey,
-    CheckConstraint,
-    UniqueConstraint,
-    Index,
-    func,
-)
+    role = Column(
+        String(20),
+        default="user",
+        server_default="user",
+        nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('admin', 'user')",
+            name="ck_users_role"
+        ),
+    )
 
 
 class ProrationAdjustment(Base):

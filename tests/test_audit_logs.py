@@ -21,7 +21,8 @@ class TestAuditLogs(unittest.TestCase):
         self.mock_user = SimpleNamespace(
             id=1,
             email="admin@example.com",
-            is_active=True
+            is_active=True,
+            role="admin",
         )
 
         self.original_overrides = (

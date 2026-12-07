@@ -265,70 +265,85 @@ async function loadDashboard() {
     const token = getAccessToken();
 
     if (!token) {
-
         redirectToSignin();
-
         return;
     }
 
     try {
 
         const user = await apiRequest("/auth/me", {
-
             headers: {
-
                 Authorization: `Bearer ${token}`
             }
         });
 
-        // Prevent a pending request from restoring
-        // the dashboard after the session has ended.
-
+        // Prevent restoration of an expired session
         if (getAccessToken() !== token) {
-
             return;
         }
 
+        // Validate the role returned by the backend
+        if (!["admin", "user"].includes(user.role)) {
+            throw new Error("Invalid account role.");
+        }
+
+        const isAdmin = user.role === "admin";
+
         // Welcome banner and topbar
-
         setProfileText("userName", user.full_name);
-
         setProfileText("userEmail", user.email);
 
-
         // Account information
-
         setProfileText("profileName", user.full_name);
-
         setProfileText("profileEmail", user.email);
 
+        // Display account role
+        setProfileText(
+            "profileRole",
+            isAdmin ? "Administrator" : "Regular User"
+        );
 
-        // Display authenticated dashboard
+        setProfileText(
+            "userRole",
+            isAdmin ? "Administrator" : "Regular User"
+        );
+
+        // Control administrator-only elements
+        document.querySelectorAll("[data-admin-only]")
+            .forEach(element => {
+                element.hidden = !isAdmin;
+            });
+
+        // Control regular-user-only elements
+        document.querySelectorAll("[data-user-only]")
+            .forEach(element => {
+                element.hidden = isAdmin;
+            });
 
         const loading = document.getElementById("loading");
-
         const dashboard = document.getElementById("dashboard");
 
         if (loading) {
-
             loading.hidden = true;
         }
 
         if (dashboard) {
 
-            dashboard.hidden = false;
+            dashboard.dataset.role = user.role;
 
-            dashboard.dataset.authenticated = "true";
+            dashboard.dataset.authenticated =
+                isAdmin ? "true" : "false";
+
+            dashboard.hidden = false;
         }
 
+        // Load analytics only for administrators
+        if (isAdmin) {
 
-        // Notify the analytics dashboard that
-        // authentication has been completed.
-
-        document.dispatchEvent(
-
-            new CustomEvent("billflow:authenticated")
-        );
+            document.dispatchEvent(
+                new CustomEvent("billflow:authenticated")
+            );
+        }
 
     } catch (error) {
 
@@ -336,14 +351,9 @@ async function loadDashboard() {
             error.status === 401 ||
             error.status === 403
         ) {
-
             redirectToSignin();
-
             return;
         }
-
-        // Preserve the session during temporary
-        // network or server failures.
 
         const loading = document.getElementById("loading");
 

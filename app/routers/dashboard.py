@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     DashboardSummaryResponse,
@@ -39,7 +39,7 @@ router = APIRouter(
 )
 def dashboard_summary(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_dashboard_summary(db)
 
@@ -51,7 +51,7 @@ def dashboard_summary(
 )
 def revenue_by_plan(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_revenue_by_plan(db)
 
@@ -63,7 +63,7 @@ def revenue_by_plan(
 )
 def subscription_metrics(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_subscription_metrics(db)
 
@@ -80,7 +80,7 @@ def recent_activity(
         le=50,
     ),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_recent_activity(
         db=db,

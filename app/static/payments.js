@@ -715,13 +715,30 @@ $("logoutBtn").addEventListener("click", redirectToSignin);
 // ============================================================
 
 async function initialize() {
-    if (!sessionStorage.getItem(TOKEN_KEY)) {
+
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    $("app").hidden = true;
+
+    if (!token) {
         redirectToSignin();
         return;
     }
 
     try {
+
         const user = await api("/auth/me");
+
+        // Prevent initialization after session changes.
+        if (sessionStorage.getItem(TOKEN_KEY) !== token) {
+            return;
+        }
+
+        // Only administrators can access payment management.
+        if (user.role !== "admin") {
+            window.location.replace("/home");
+            return;
+        }
 
         $("userName").textContent =
             user.full_name || user.email || "BillFlow User";
@@ -731,8 +748,17 @@ async function initialize() {
         await refreshDashboard();
 
     } catch (error) {
-        $("app").hidden = false;
-        notify(error.message, true);
+
+        $("app").hidden = true;
+
+        console.error(
+            "Payment dashboard initialization failed:",
+            error
+        );
+
+        if (sessionStorage.getItem(TOKEN_KEY) === token) {
+            window.location.replace("/home");
+        }
     }
 }
 

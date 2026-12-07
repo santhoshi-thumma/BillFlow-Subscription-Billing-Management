@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from contextlib import asynccontextmanager
 from fastapi import Depends
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 from app.services.scheduler_service import (
     start_scheduler,
     stop_scheduler,
@@ -195,7 +195,7 @@ def subscriptions_page(request: Request):
     )
 )
 def billing_scheduler_status(
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return get_scheduler_status()

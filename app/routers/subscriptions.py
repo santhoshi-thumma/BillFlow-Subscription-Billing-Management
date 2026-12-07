@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     SubscriptionCreate,
@@ -57,7 +57,7 @@ router = APIRouter(
 def register_subscription(
     data: SubscriptionCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return create_subscription(
         db=db,
@@ -77,7 +77,7 @@ def update_subscription_status(
     subscription_id: int,
     data: SubscriptionStatusUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return change_subscription_status(
         db=db,
@@ -98,7 +98,7 @@ def change_plan(
     subscription_id: int,
     data: ProrationPlanChangeRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
         return execute_plan_change(
         db=db,
@@ -120,7 +120,7 @@ def change_plan(
 def resume_subscription(
     subscription_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     subscription = db.scalar(
         select(Subscription)
@@ -156,7 +156,7 @@ def resume_subscription(
 def cancel_subscription(
     subscription_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return change_subscription_status(
         db=db,
@@ -181,7 +181,7 @@ def preview_subscription_plan_change(
     data: ProrationPreviewRequest,
     subscription_id: int = Path(..., gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return preview_plan_change(
         db=db,
@@ -208,7 +208,7 @@ def subscription_plan_change_history(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_plan_change_history(
         db=db,
@@ -264,7 +264,7 @@ def retrieve_subscriptions(
 
     db: Session = Depends(get_db),
 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return list_subscriptions(
         db=db,
@@ -287,7 +287,7 @@ def retrieve_subscription_details(
 
     db: Session = Depends(get_db),
 
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return get_subscription_details(
         db=db,

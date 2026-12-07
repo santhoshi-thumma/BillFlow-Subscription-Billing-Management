@@ -311,7 +311,12 @@ async function api(path, options = {}) {
 
 async function authenticateUser() {
 
-    if (!getToken()) {
+    const token = getToken();
+
+    // Keep the application hidden until authorization.
+    show("appShell", false);
+
+    if (!token) {
 
         redirectToSignin();
 
@@ -319,6 +324,20 @@ async function authenticateUser() {
     }
 
     const user = await api("/auth/me");
+
+    // Prevent initialization after session changes.
+    if (getToken() !== token) {
+
+        return false;
+    }
+
+    // Restrict subscription management to administrators.
+    if (user.role !== "admin") {
+
+        window.location.replace("/home");
+
+        return false;
+    }
 
     setText(
         "userName",
@@ -339,6 +358,7 @@ async function authenticateUser() {
     );
 
     show("pageLoader", false);
+
     show("appShell");
 
     return true;
@@ -1966,15 +1986,17 @@ function registerEvents() {
 // ============================================================
 // 16. APPLICATION INITIALIZATION
 // ============================================================
-
 async function initialize() {
+
+    let authenticated = false;
+
+    show("appShell", false);
 
     registerEvents();
 
     try {
 
-        const authenticated =
-            await authenticateUser();
+        authenticated = await authenticateUser();
 
         if (!authenticated) {
             return;
@@ -1987,10 +2009,30 @@ async function initialize() {
     } catch (error) {
 
         if (error.status === 401) {
+
+            show("appShell", false);
+
+            return;
+        }
+
+        if (!authenticated) {
+
+            show("appShell", false);
+
+            show("pageLoader");
+
+            setText(
+                "pageLoader",
+                "Unable to verify your session. Please refresh or sign in again."
+            );
+
+            console.error(error);
+
             return;
         }
 
         show("pageLoader", false);
+
         show("appShell");
 
         notify(

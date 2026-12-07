@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     BillingCycleCreate,
@@ -30,7 +30,7 @@ router = APIRouter(
 def create_billing_cycle(
     data: BillingCycleCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return generate_billing_cycle(
         db=db,
@@ -46,7 +46,7 @@ def create_billing_cycle(
 def billing_history(
     subscription_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return get_billing_cycles(
         db=db,

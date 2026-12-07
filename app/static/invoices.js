@@ -225,34 +225,56 @@
     // SESSION VERIFICATION
     // ==========================================
 
-    async function initializeInvoiceDashboard() {
+   async function initializeInvoiceDashboard() {
 
-        try {
+    const token = sessionStorage.getItem(TOKEN_KEY);
 
-            const user = await invoiceRequest("/auth/me");
+    $("invoiceDashboard").hidden = true;
 
-            $("userEmail").textContent = user.email;
-
-            $("loading").hidden = true;
-
-            $("invoiceDashboard").hidden = false;
-
-            await Promise.all([
-
-                loadInvoices(),
-
-                loadSummary()
-            ]);
-
-        } catch (error) {
-
-            $("loading").textContent =
-                "Unable to verify your session. "
-                + "Please refresh the page or sign in again.";
-
-            console.error(error);
-        }
+    if (!token) {
+        redirectToSignin();
+        return;
     }
+
+    try {
+
+        const user = await invoiceRequest("/auth/me");
+
+        // Prevent initialization after session changes.
+        if (sessionStorage.getItem(TOKEN_KEY) !== token) {
+            return;
+        }
+
+        // Restrict invoice management to administrators.
+        if (user.role !== "admin") {
+            window.location.replace("/home");
+            return;
+        }
+
+        $("userEmail").textContent = user.email;
+
+        $("loading").hidden = true;
+
+        $("invoiceDashboard").hidden = false;
+
+        await Promise.all([
+            loadInvoices(),
+            loadSummary()
+        ]);
+
+    } catch (error) {
+
+        $("invoiceDashboard").hidden = true;
+
+        $("loading").hidden = false;
+
+        $("loading").textContent =
+            "Unable to verify your session. "
+            + "Please refresh the page or sign in again.";
+
+        console.error(error);
+    }
+}
 
 
     // ==========================================

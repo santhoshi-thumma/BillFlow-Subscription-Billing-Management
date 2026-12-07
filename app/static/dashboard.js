@@ -371,7 +371,17 @@
 
     async function loadAnalytics() {
 
-        if (loading) return;
+    const dashboard = $("dashboard");
+
+    if (
+        !dashboard ||
+        dashboard.dataset.role !== "admin" ||
+        dashboard.dataset.authenticated !== "true"
+    ) {
+        return;
+    }
+
+    if (loading) return;
 
         const refreshButton = $("refreshAnalytics");
 
@@ -487,55 +497,54 @@
 
     async function initialize() {
 
-        if (initialized || !$("businessAnalytics")) {
-            return;
-        }
-
-        if (!sessionStorage.getItem(TOKEN_KEY)) {
-
-            window.location.replace("/signin");
-
-            return;
-        }
-
-        const dashboard = $("dashboard");
-
-        if (
-            !dashboard ||
-            dashboard.dataset.authenticated !== "true"
-        ) {
-            return;
-        }
-
-        const refreshButton = $("refreshAnalytics");
-
-        if (!refreshButton) {
-
-            console.error(
-                "Dashboard refresh button is missing."
-            );
-
-            return;
-        }
-
-        initialized = true;
-
-        refreshButton.addEventListener(
-            "click",
-            loadAnalytics
-        );
-
-        await loadAnalytics();
+    if (initialized || !$("businessAnalytics")) {
+        return;
     }
 
+    if (!sessionStorage.getItem(TOKEN_KEY)) {
 
+        window.location.replace("/signin");
+
+        return;
+    }
+
+    const dashboard = $("dashboard");
+
+    // Allow analytics only for authenticated administrators
+    if (
+        !dashboard ||
+        dashboard.dataset.role !== "admin" ||
+        dashboard.dataset.authenticated !== "true"
+    ) {
+        return;
+    }
+
+    const refreshButton = $("refreshAnalytics");
+
+    if (!refreshButton) {
+
+        console.error(
+            "Dashboard refresh button is missing."
+        );
+
+        return;
+    }
+
+    initialized = true;
+
+    refreshButton.addEventListener(
+        "click",
+        loadAnalytics
+    );
+
+    await loadAnalytics();
+}
     // Wait until auth.js verifies the user session.
 
     document.addEventListener(
         "billflow:authenticated",
         initialize
     );
-
 
     // Also handle authentication that completed
     // before this script initialized.

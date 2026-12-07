@@ -12,11 +12,17 @@
     <title>Dashboard | BillFlow</title>
 
     <link rel="stylesheet" href="/static/style.css">
-    <link rel="stylesheet" href="/static/dashboard.css">
+<link rel="stylesheet" href="/static/dashboard.css?v=4">
 
-    <script src="/static/auth.js?v=3" defer></script>
+<style>
+    [hidden] {
+        display: none !important;
+    }
+</style>
+
+<script src="/static/auth.js?v=4" defer></script>
 <script src="/static/dashboard-charts.bundle.js?v=3" defer></script>
-<script src="/static/dashboard.js?v=3" defer></script>
+<script src="/static/dashboard.js?v=4" defer></script>
 
 </head>
 
@@ -34,32 +40,54 @@
 
             <nav>
 
-                <a class="nav-item active" href="/home">
-                    ▦ &nbsp; Dashboard
-                </a>
+    <a class="nav-item active"
+       href="/home"
+       data-admin-only
+       hidden>
+        &#9638; &nbsp; Dashboard
+    </a>
 
-                <span class="nav-item disabled">
-                    ◫ &nbsp; Plans
-                </span>
+    <a class="nav-item active"
+       href="/home"
+       data-user-only
+       hidden>
+        &#9823; &nbsp; My Profile
+    </a>
 
-                <span class="nav-item disabled">
-                    ♙ &nbsp; Customers
-                </span>
+    <span class="nav-item disabled"
+          data-admin-only
+          hidden>
+        &#9707; &nbsp; Plans
+    </span>
 
-                <a class="nav-item" href="/home/subscriptions">
-                    ↻ &nbsp; Subscriptions
-                </a>
+    <span class="nav-item disabled"
+          data-admin-only
+          hidden>
+        &#9823; &nbsp; Customers
+    </span>
 
-                <a class="nav-item" href="/home/invoices">
-                    ▤ &nbsp; Invoices
-                </a>
+    <a class="nav-item"
+       href="/home/subscriptions"
+       data-admin-only
+       hidden>
+        &#8635; &nbsp; Subscriptions
+    </a>
 
-                <a class="nav-item" href="/home/payments">
-                    ₹ &nbsp; Payments
-                </a>
+    <a class="nav-item"
+       href="/home/invoices"
+       data-admin-only
+       hidden>
+        &#9636; &nbsp; Invoices
+    </a>
 
-            </nav>
+    <a class="nav-item"
+       href="/home/payments"
+       data-admin-only
+       hidden>
+        &#8377; &nbsp; Payments
+    </a>
 
+</nav>
             <div class="sidebar-bottom">
 
                 <p>Subscription Billing Management</p>
@@ -89,8 +117,11 @@
 
                 <div class="profile">
 
-                    <span id="userEmail"></span>
+                    <span id="userRole"
+      style="font-weight: 600;">
+</span>
 
+<span id="userEmail"></span>
                     <button id="logoutBtn"
                             class="logout-btn"
                             type="button">
@@ -108,27 +139,42 @@
 
                 <!-- WELCOME BANNER -->
 
+
                 <div class="welcome-banner">
 
-                    <span class="eyebrow">
-                        BILLING OVERVIEW
-                    </span>
+    <span class="eyebrow"
+          data-admin-only
+          hidden>
+        ADMINISTRATOR WORKSPACE
+    </span>
 
-                    <h1>
-                        Welcome, <span id="userName"></span>!
-                    </h1>
+    <span class="eyebrow"
+          data-user-only
+          hidden>
+        PERSONAL WORKSPACE
+    </span>
 
-                    <p>
-                        Monitor your subscription business,
-                        recurring revenue and financial performance.
-                    </p>
+    <h1>
+        Welcome, <span id="userName"></span>!
+    </h1>
 
-                </div>
+    <p data-admin-only hidden>
+        Monitor your subscription business,
+        recurring revenue and financial performance.
+    </p>
 
+    <p data-user-only hidden>
+        Welcome to your BillFlow account.
+        View your personal profile and account information.
+    </p>
+
+</div>
 
                 <!-- LIVE BUSINESS ANALYTICS -->
 
-                <section id="businessAnalytics">
+                <section id="businessAnalytics"
+         data-admin-only
+         hidden>
 
                     <div class="analytics-heading">
 
@@ -518,7 +564,13 @@
                 <section class="account-card">
 
                     <h2>Account information</h2>
+                    <div class="account-row">
 
+    <span>Account role</span>
+
+    <strong id="profileRole"></strong>
+
+</div>
                     <div class="account-row">
 
                         <span>Full name</span>
@@ -560,7 +612,11 @@
 
                 <!-- DEVELOPER RESOURCES -->
 
-                <section class="account-card">
+                <!-- DEVELOPER RESOURCES -->
+
+<section class="account-card"
+         data-admin-only
+         hidden>
 
                     <h2>Developer resources</h2>
 

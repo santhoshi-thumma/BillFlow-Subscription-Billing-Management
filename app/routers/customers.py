@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     CustomerCreate,
@@ -36,7 +36,7 @@ router = APIRouter(
 def create_customer(
     data: CustomerCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return customer_service.create_customer(
         db=db,
@@ -57,7 +57,7 @@ def list_customers(
         max_length=150
     ),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return customer_service.list_customers(
         db=db,
@@ -74,7 +74,7 @@ def list_customers(
 def get_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return customer_service.get_customer(
         db=db,
@@ -92,7 +92,7 @@ def update_customer(
     customer_id: int,
     data: CustomerUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return customer_service.update_customer(
         db=db,

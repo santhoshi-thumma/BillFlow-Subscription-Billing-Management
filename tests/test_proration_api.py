@@ -31,6 +31,7 @@ class TestProrationPreviewAPI(unittest.TestCase):
             email="test@example.com",
             full_name="Test Administrator",
             is_active=True,
+            role="admin",
         )
 
         self.previous_overrides = (
@@ -554,6 +555,7 @@ class TestPlanChangeAPI(unittest.TestCase):
             email="test@example.com",
             full_name="Test Administrator",
             is_active=True,
+            role="admin",
         )
 
         self.previous_overrides = (
@@ -1077,6 +1079,7 @@ class TestPlanChangeHistoryAPI(unittest.TestCase):
             email="test@example.com",
             full_name="Test Administrator",
             is_active=True,
+            role="admin",
         )
 
         self.previous_overrides = (

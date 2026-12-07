@@ -33,6 +33,7 @@ class TestSubscriptionQueryAPI(unittest.TestCase):
             email="test@example.com",
             full_name="Test Administrator",
             is_active=True,
+            role="admin",
         )
 
         self.previous_overrides = (
@@ -707,6 +708,7 @@ class TestProrationConfirmationSecurity(unittest.TestCase):
             email="test@example.com",
             full_name="Test Administrator",
             is_active=True,
+            role="admin",
         )
 
         self.previous_overrides = (

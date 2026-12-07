@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     PlanCreate,
@@ -37,7 +37,7 @@ router = APIRouter(
 def create_plan(
     data: PlanCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return plan_service.create_plan(
         db=db,
@@ -59,7 +59,7 @@ def list_plans(
         max_length=100
     ),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return plan_service.list_plans(
         db=db,
@@ -78,7 +78,7 @@ def update_plan(
     plan_id: int,
     data: PlanUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return plan_service.update_plan(
         db=db,
@@ -97,7 +97,7 @@ def update_plan(
 def archive_plan(
     plan_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     return plan_service.archive_plan(
         db=db,
@@ -115,7 +115,7 @@ def archive_plan(
 def delete_plan(
     plan_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
     plan_service.delete_plan(
         db=db,

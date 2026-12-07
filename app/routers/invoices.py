@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     InvoiceGenerate,
@@ -53,7 +53,7 @@ router = APIRouter(
 def generate_invoice(
     data: InvoiceGenerate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return invoice_service.generate_invoice(
@@ -130,7 +130,7 @@ def list_invoices(
 
     db: Session = Depends(get_db),
 
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return invoice_service.list_invoices(
@@ -168,7 +168,7 @@ def get_invoice(
 
     db: Session = Depends(get_db),
 
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return invoice_service.get_invoice(
@@ -205,7 +205,7 @@ def download_invoice_pdf(
         description="Unique invoice ID"
     ),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     # Retrieve invoice from database

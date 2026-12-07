@@ -32,6 +32,7 @@ class TestDashboardAPI(unittest.TestCase):
                 email="admin@example.com",
                 full_name="Test Admin",
                 is_active=True,
+                role="admin",
             )
         )
 

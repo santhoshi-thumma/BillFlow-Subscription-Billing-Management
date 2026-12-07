@@ -34,6 +34,7 @@ class TestPaymentAPI(unittest.TestCase):
             id=1,
             email="tester@billflow.local",
             is_active=True,
+            role="admin",
         )
 
         self.original_overrides = (

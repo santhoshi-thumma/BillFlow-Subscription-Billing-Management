@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 from app.schemas import AuditLogResponse
 from app.services import audit_service
 
@@ -53,7 +53,7 @@ def list_audit_logs(
         le=100
     ),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return audit_service.list_audit_logs(
@@ -76,7 +76,7 @@ def list_audit_logs(
 def get_audit_log(
     log_id: int = Path(gt=0),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_admin)
 ):
 
     return audit_service.get_audit_log(

@@ -69,7 +69,22 @@ def get_current_user(
         raise credentials_exception
 
     return user
+# ============================================================
+# ADMINISTRATOR AUTHORIZATION
+# ============================================================
 
+def require_admin(
+    current_user: User = Depends(get_current_user)
+) -> User:
+
+    if current_user.role != "admin":
+
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges are required."
+        )
+
+    return current_user
 
 # 1. Signup API
 @router.post(
@@ -104,7 +119,8 @@ def signup(
         full_name=full_name,
         email=email,
         hashed_password=hash_password(data.password),
-        is_active=True
+        is_active=True,
+        role="user"
     )
 
     try:
@@ -160,6 +176,7 @@ def signin(
     }
 
 
+# 3. Current User API
 # 3. Current User API
 @router.get(
     "/me",

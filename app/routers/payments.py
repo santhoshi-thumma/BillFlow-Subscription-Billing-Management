@@ -23,7 +23,7 @@ from app.database import get_db
 
 from app.models import User
 
-from app.routers.auth import get_current_user
+from app.routers.auth import require_admin
 
 from app.schemas import (
     PaymentProcessRequest,
@@ -82,7 +82,7 @@ def process_invoice_payment(
     db: Session = Depends(get_db),
 
     current_user: User = Depends(
-        get_current_user
+        require_admin
     ),
 ) -> PaymentProcessResponse:
 
@@ -164,7 +164,7 @@ def retrieve_payment_history(
     db: Session = Depends(get_db),
 
     current_user: User = Depends(
-        get_current_user
+        require_admin
     ),
 
 ) -> list[PaymentDetailsResponse]:
@@ -212,7 +212,7 @@ def retrieve_payment_summary(
     db: Session = Depends(get_db),
 
     current_user: User = Depends(
-        get_current_user
+        require_admin
     ),
 
 ) -> PaymentSummaryResponse:
@@ -248,7 +248,7 @@ def retrieve_payment_details(
     db: Session = Depends(get_db),
 
     current_user: User = Depends(
-        get_current_user
+        require_admin
     ),
 
 ) -> PaymentDetailsResponse:
@@ -288,7 +288,7 @@ def refund_invoice_payment(
     db: Session = Depends(get_db),
 
     current_user: User = Depends(
-        get_current_user
+        require_admin
     ),
 
 ) -> PaymentRefundResponse:
