@@ -17,6 +17,8 @@ from app.services.scheduler_service import (
     stop_scheduler,
     get_scheduler_status
 )
+from app.routers import payments
+from app.routers import webhooks
 from app.config import settings
 from app.database import engine
 from app.routers import auth, subscriptions, plans, customers
@@ -25,10 +27,6 @@ from app.routers import audit_logs
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
-# ==========================================
-# APPLICATION LIFECYCLE
-# ==========================================
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -82,6 +80,8 @@ app.include_router(customers.router)
 app.include_router(billing.router)
 app.include_router(audit_logs.router)
 app.include_router(invoices.router)
+app.include_router(payments.router)
+app.include_router(webhooks.router)
 # System API
 @app.get("/", tags=["System"])
 def root():
@@ -150,6 +150,17 @@ def home_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="home.html"
+    )
+@app.get(
+    "/home/payments",
+    include_in_schema=False,
+)
+def payments_page(request: Request):
+
+    return templates.TemplateResponse(
+        request=request,
+        name="payments.html",
+        context={},
     )
 # Invoice management dashboard
 @app.get(

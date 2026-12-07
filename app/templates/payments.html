@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Payment Management | BillFlow</title>
+
+    <link rel="stylesheet"
+          href="/static/payments.css">
+
+    <script src="/static/payments.js" defer></script>
+</head>
+
+<body>
+
+<div id="app" hidden>
+
+    <aside class="sidebar">
+
+        <a class="brand" href="/home">
+            <span class="brand-icon">B</span>
+            BillFlow
+        </a>
+
+        <p class="nav-label">WORKSPACE</p>
+
+        <nav>
+            <a href="/home">Overview</a>
+            <a href="/home/subscriptions">Subscriptions</a>
+            <a href="/home/invoices">Invoices</a>
+            <a href="/home/payments" class="active">Payments</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="environment">Mock environment</span>
+            <button id="logoutBtn" class="logout-btn">
+                Sign out
+            </button>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <p class="eyebrow">FINANCIAL OPERATIONS</p>
+                <h1>Payment Management</h1>
+                <p class="subtitle">
+                    Monitor transactions, collections and refunds.
+                </p>
+            </div>
+
+            <div class="header-actions">
+                <span id="userName"></span>
+                <button id="refreshBtn" class="btn secondary">
+                    Refresh
+                </button>
+            </div>
+
+        </header>
+
+        <div id="notification"
+             class="notification"
+             role="status"
+             hidden></div>
+
+        <section class="summary-grid">
+
+            <article class="metric-card">
+                <span>Gross collections</span>
+                <h2 id="grossCollections">₹0.00</h2>
+                <small>All successful collections</small>
+            </article>
+
+            <article class="metric-card">
+                <span>Total refunds</span>
+                <h2 id="totalRefunds">₹0.00</h2>
+                <small>Amount returned to customers</small>
+            </article>
+
+            <article class="metric-card">
+                <span>Net collections</span>
+                <h2 id="netCollections">₹0.00</h2>
+                <small>Collections minus refunds</small>
+            </article>
+
+            <article class="metric-card">
+                <span>Payment success rate</span>
+                <h2 id="successRate">0.00%</h2>
+                <small>Original processing outcomes</small>
+            </article>
+
+        </section>
+
+        <section class="status-grid">
+
+            <article>
+                <span>Total transactions</span>
+                <strong id="totalPayments">0</strong>
+            </article>
+
+            <article>
+                <span>Successful</span>
+                <strong id="successfulPayments"
+                        class="green">0</strong>
+            </article>
+
+            <article>
+                <span>Failed</span>
+                <strong id="failedPayments"
+                        class="red">0</strong>
+            </article>
+
+            <article>
+                <span>Pending</span>
+                <strong id="pendingPayments"
+                        class="orange">0</strong>
+            </article>
+
+            <article>
+                <span>Refunded</span>
+                <strong id="refundedPayments"
+                        class="purple">0</strong>
+            </article>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Transaction history</h2>
+                    <p>Search and manage payment records.</p>
+                </div>
+            </div>
+
+            <form id="filterForm" class="filters">
+
+                <div class="field search-field">
+                    <label for="search">Search</label>
+                    <input id="search"
+                           maxlength="150"
+                           placeholder="Customer, invoice or reference">
+                </div>
+
+                <div class="field">
+                    <label for="paymentStatus">Status</label>
+                    <select id="paymentStatus">
+                        <option value="">All statuses</option>
+                        <option value="success">Successful</option>
+                        <option value="failed">Failed</option>
+                        <option value="pending">Pending</option>
+                        <option value="refunded">Refunded</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="paymentMethod">Method</label>
+                    <select id="paymentMethod">
+                        <option value="">All methods</option>
+                        <option value="mock_card">Mock Card</option>
+                        <option value="mock_upi">Mock UPI</option>
+                        <option value="mock_net_banking">
+                            Mock Net Banking
+                        </option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="fromDate">From date (UTC)</label>
+                    <input type="date" id="fromDate">
+                </div>
+
+                <div class="field">
+                    <label for="toDate">To date (UTC)</label>
+                    <input type="date" id="toDate">
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn primary">
+                        Apply filters
+                    </button>
+
+                    <button type="button"
+                            id="resetBtn"
+                            class="btn secondary">
+                        Reset
+                    </button>
+                </div>
+
+            </form>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Payment</th>
+                            <th>Customer</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="paymentRows"></tbody>
+
+                </table>
+
+            </div>
+
+            <p id="emptyState"
+               class="empty-state"
+               hidden>No payments found.</p>
+
+            <footer class="pagination">
+
+                <span id="pageInfo">Page 1</span>
+
+                <div>
+                    <button id="prevBtn"
+                            class="btn secondary">
+                        Previous
+                    </button>
+
+                    <button id="nextBtn"
+                            class="btn secondary">
+                        Next
+                    </button>
+                </div>
+
+            </footer>
+
+        </section>
+
+        <footer class="page-footer">
+            BillFlow · Subscription Billing Management
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- PAYMENT DETAILS -->
+
+<dialog id="detailsModal">
+
+    <div class="modal-heading">
+        <h2>Payment details</h2>
+        <button id="closeDetails"
+                class="close-btn"
+                aria-label="Close">&times;</button>
+    </div>
+
+    <div id="detailsContent"
+         class="details-grid"></div>
+
+    <div class="modal-actions">
+
+        <button id="refundBtn"
+                class="btn danger"
+                hidden>
+            Process full refund
+        </button>
+
+    </div>
+
+</dialog>
+
+
+<!-- REFUND CONFIRMATION -->
+
+<dialog id="refundModal">
+
+    <div class="modal-heading">
+        <h2>Confirm full refund</h2>
+        <button id="closeRefund"
+                class="close-btn"
+                aria-label="Close">&times;</button>
+    </div>
+
+    <div class="refund-warning">
+        This is a simulated financial operation.
+        A successful refund will update the payment,
+        invoice and eligible subscription.
+    </div>
+
+    <p id="refundAmount" class="refund-amount"></p>
+
+    <form id="refundForm">
+
+        <div class="field">
+
+            <label for="refundReason">
+                Refund reason
+            </label>
+
+            <textarea id="refundReason"
+                      required
+                      minlength="3"
+                      maxlength="255"
+                      rows="4"
+                      placeholder="Enter a clear refund reason"></textarea>
+
+        </div>
+
+        <p id="refundError"
+           class="form-error"
+           role="alert"
+           hidden></p>
+
+        <label class="confirmation">
+            <input type="checkbox"
+                   id="confirmRefund"
+                   required>
+            I confirm this full refund.
+        </label>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    id="cancelRefund"
+                    class="btn secondary">
+                Cancel
+            </button>
+
+            <button type="submit"
+                    id="submitRefund"
+                    class="btn danger">
+                Confirm refund
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+</body>
+</html>

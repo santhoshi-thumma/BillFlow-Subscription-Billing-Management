@@ -550,3 +550,139 @@ Milestone 2 Task 2 implementation and regression verification are complete for t
 The next development phase is the Mock Payment Gateway and Webhook Integration.
 
 ---
+
+---
+
+## Milestone 2 - Task 3: Mock Payment Gateway and Webhooks
+
+### Overview
+
+BillFlow includes an integrated mock payment gateway,
+secure webhook processing, payment transaction management,
+full refunds, and a dedicated financial operations dashboard.
+
+### Implemented Features
+
+- Mock payment processing with simulated success and failure.
+- Mock Card, Mock UPI, and Mock Net Banking methods.
+- Automatic invoice payment status updates.
+- Subscription lifecycle updates based on payment outcomes.
+- HMAC-SHA256 webhook signature verification.
+- Webhook timestamp validation and replay protection.
+- Payment and refund request idempotency.
+- Transactional payment and refund processing.
+- Persistent webhook event history.
+- Persistent refund records.
+- Financial summary and payment success rate calculations.
+- Payment history search, filtering, and pagination.
+- Detailed payment transaction information.
+- Responsive payment management dashboard.
+- JWT-authenticated payment management endpoints.
+- Financial audit logging.
+- Automated business logic and regression tests.
+
+### Payment API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /payments/process | Process an invoice payment |
+| GET | /payments | Retrieve payment history |
+| GET | /payments/summary | Retrieve financial summary |
+| GET | /payments/{payment_id} | Retrieve payment details |
+| POST | /payments/{payment_id}/refund | Process a full refund |
+| POST | /webhooks/payment | Process signed webhook events |
+
+### Payment Dashboard
+
+The payment management dashboard is available at:
+
+http://127.0.0.1:8000/home/payments
+
+The dashboard provides:
+
+- Gross collections
+- Total refunds
+- Net collections
+- Payment success rate
+- Transaction status statistics
+- Searchable payment history
+- Payment details
+- Refund confirmation interface
+
+### Payment Lifecycle
+
+Pending payments can transition to successful or failed.
+
+Successful payments can transition to refunded.
+
+Failed and refunded payments are terminal states.
+
+### Financial Calculations
+
+Gross Collections = Successful + Refunded Payment Amounts
+
+Net Collections = Gross Collections - Total Refunds
+
+Payment Success Rate =
+( Successful Count + Refunded Count )
+/ Completed Payment Count * 100
+
+Pending payments are excluded from the success rate.
+
+### Database Migrations
+
+Run the following migrations in sequence when setting
+up an existing database that requires these upgrades.
+
+```powershell
+python -m migrations.005_create_refunds_table
+```
+
+Earlier payment and webhook migrations must already
+have been applied.
+
+### Automated Testing
+
+Run payment tests:
+
+```powershell
+python -m unittest discover -s tests -p "test_payment_*.py" -v
+```
+
+Run webhook tests:
+
+```powershell
+python -m unittest discover -s tests -p "test_webhook_*.py" -v
+```
+
+Run the complete regression test suite:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+### Security and Financial Integrity
+
+- JWT authentication protects payment management APIs.
+- HMAC signatures authenticate external webhook requests.
+- Timestamp validation limits webhook replay windows.
+- Unique request identifiers prevent duplicate operations.
+- Database constraints protect financial records.
+- Database transactions maintain consistent financial states.
+- Audit logs record financial state changes.
+- Sensitive configuration is stored in environment variables.
+
+### Current Limitations
+
+- Payments and refunds are simulated.
+- Only full refunds are supported.
+- INR is the supported currency.
+- No real payment gateway is connected.
+- Role-based financial authorization is not implemented.
+- Concurrent refund integration testing remains pending.
+- Successful refund execution through the browser requires
+  additional testing with an eligible payment.
+- New external refund events are rejected; refunds must
+  originate from the refund management API.
+
+---

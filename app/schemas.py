@@ -6,7 +6,16 @@ from pydantic import (
     Field,
     ConfigDict
 )
+from datetime import datetime
+from decimal import Decimal
+from enum import Enum
+from typing import Literal
 
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+)
 
 class UserCreate(BaseModel):
     full_name: str = Field(
@@ -221,6 +230,7 @@ class InvoiceStatus(str, Enum):
     UNPAID = "unpaid"
     PAID = "paid"
     VOID = "void"
+    FAILED = "failed"
 
 
 # Invoice generation request
@@ -503,3 +513,333 @@ class SubscriptionDetailsResponse(SubscriptionResponse):
     plan_archived: bool
 
     billing_cycle: SubscriptionBillingDetails | None = None
+# ============================================================
+# MILESTONE 2 - TASK 3
+# PAYMENT AND WEBHOOK SCHEMAS
+# ============================================================
+
+
+class PaymentStatus(str, Enum):
+
+    PENDING = "pending"
+    SUCCESS = "success"
+    FAILED = "failed"
+    REFUNDED = "refunded"
+
+
+class PaymentMethod(str, Enum):
+
+    MOCK_CARD = "mock_card"
+    MOCK_UPI = "mock_upi"
+    MOCK_NET_BANKING = "mock_net_banking"
+
+
+class WebhookEventType(str, Enum):
+
+    PAYMENT_SUCCESS = "payment_success"
+    PAYMENT_FAILED = "payment_failed"
+    PAYMENT_REFUNDED = "payment_refunded"
+
+
+class WebhookProcessingStatus(str, Enum):
+
+    PENDING = "pending"
+    PROCESSED = "processed"
+    FAILED = "failed"
+
+
+# ============================================================
+# PAYMENT PROCESSING REQUEST
+# ============================================================
+
+class PaymentProcessRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    invoice_id: int = Field(
+        gt=0,
+        description="Invoice to be paid",
+    )
+
+    amount: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+        description="Payment amount in INR",
+    )
+
+    payment_method: PaymentMethod = (
+        PaymentMethod.MOCK_CARD
+    )
+
+    request_id: str | None = Field(
+        default=None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="Unique payment request identifier",
+    )
+
+
+# ============================================================
+# PAYMENT RESPONSE
+# ============================================================
+
+class PaymentResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+
+    invoice_id: int
+
+    payment_reference: str
+
+    request_id: str | None = None
+
+    gateway_transaction_id: str | None = None
+
+    amount: Decimal
+
+    payment_method: str
+
+    status: PaymentStatus
+
+    failure_reason: str | None = None
+
+    payment_date: datetime | None = None
+
+    refunded_at: datetime | None = None
+
+    created_at: datetime
+
+    updated_at: datetime
+
+
+# ============================================================
+# PAYMENT PROCESSING RESPONSE
+# ============================================================
+
+class PaymentProcessResponse(BaseModel):
+
+    message: str
+
+    payment: PaymentResponse
+
+    invoice_status: InvoiceStatus
+
+    subscription_status: Literal[
+        "trial",
+        "active",
+        "past_due",
+        "paused",
+        "cancelled",
+    ]
+
+    webhook_event_id: str | None = None
+
+    duplicate_request: bool = False
+
+    currency: Literal["INR"] = "INR"
+
+
+# ============================================================
+# PAYMENT DETAILS RESPONSE
+# ============================================================
+
+class PaymentDetailsResponse(PaymentResponse):
+
+    invoice_number: str
+
+    customer_id: int
+
+    customer_name: str
+
+    customer_email: str
+
+    subscription_id: int
+
+    plan_name: str
+
+    invoice_total: Decimal
+
+    invoice_status: InvoiceStatus
+
+    currency: Literal["INR"] = "INR"
+
+
+# ============================================================
+# PAYMENT REFUND REQUEST
+# ============================================================
+
+class PaymentRefundRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(
+        min_length=3,
+        max_length=255,
+        description="Reason for requesting a refund",
+    )
+
+    request_id: str | None = Field(
+        default=None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+    )
+
+
+# ============================================================
+# WEBHOOK EVENT REQUEST
+# ============================================================
+
+class WebhookEventRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: str = Field(
+        min_length=8,
+        max_length=100,
+        pattern=r"^[A-Za-z0-9_-]+$",
+    )
+
+    event_type: WebhookEventType
+
+    payment_reference: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    gateway_transaction_id: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    invoice_id: int = Field(gt=0)
+
+    amount: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    currency: Literal["INR"] = "INR"
+
+    failure_reason: str | None = Field(
+        default=None,
+        max_length=255,
+    )
+
+    event_timestamp: datetime
+
+
+# ============================================================
+# WEBHOOK EVENT RESPONSE
+# ============================================================
+
+class WebhookEventResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: int
+
+    event_id: str
+
+    payment_id: int
+
+    event_type: WebhookEventType
+
+    payload: dict
+
+    status: WebhookProcessingStatus
+
+    error_message: str | None = None
+
+    received_at: datetime
+
+    processed_at: datetime | None = None
+
+
+# ============================================================
+# WEBHOOK PROCESSING RESPONSE
+# ============================================================
+
+class WebhookProcessingResponse(BaseModel):
+
+    message: str
+
+    event_id: str
+
+    status: WebhookProcessingStatus
+
+    duplicate_event: bool = False
+
+
+# ============================================================
+# PAYMENT DASHBOARD SUMMARY
+# ============================================================
+
+class PaymentSummaryResponse(BaseModel):
+
+    total_payments: int = Field(ge=0)
+
+    successful_payments: int = Field(ge=0)
+
+    failed_payments: int = Field(ge=0)
+
+    pending_payments: int = Field(ge=0)
+
+    refunded_payments: int = Field(ge=0)
+
+    total_collected: Decimal = Field(ge=0)
+
+    total_refunded: Decimal = Field(ge=0)
+
+    net_collected: Decimal
+
+    success_rate: Decimal = Field(
+        ge=0,
+        le=100,
+    )
+
+    currency: Literal["INR"] = "INR"
+# ============================================================
+# PAYMENT REFUND RESPONSE
+# ============================================================
+
+class PaymentRefundResponse(BaseModel):
+
+    message: str
+
+    payment: PaymentDetailsResponse
+
+    refund_reference: str
+
+    refund_request_id: str
+
+    refund_amount: Decimal
+
+    refund_reason: str
+
+    refunded_at: datetime
+
+    invoice_status: InvoiceStatus
+
+    subscription_status: Literal[
+        "trial",
+        "active",
+        "past_due",
+        "paused",
+        "cancelled",
+    ]
+
+    webhook_event_id: str
+
+    duplicate_request: bool = False
+
+    currency: Literal["INR"] = "INR"

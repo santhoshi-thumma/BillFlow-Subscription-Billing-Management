@@ -4,10 +4,10 @@ from sqlalchemy import (
     DateTime, ForeignKey, Boolean, JSON,
     CheckConstraint, Text, func, UniqueConstraint
 )
-
+from sqlalchemy import JSON, func
 from sqlalchemy.orm import relationship
 from app.database import Base
-
+from sqlalchemy import Index, text
 
 # Common timestamp fields
 class TimestampMixin:
@@ -323,9 +323,10 @@ class Invoice(TimestampMixin, Base):
     # Database integrity constraints
     __table_args__ = (
         CheckConstraint(
-            "status IN ('draft', 'paid', 'unpaid', 'void')"
-        ),
-
+    "status IN "
+    "('draft', 'paid', 'unpaid', 'void', 'failed')",
+    name="chk_invoice_payment_status"
+),
         CheckConstraint(
             "subtotal >= 0"
         ),
@@ -378,6 +379,20 @@ class Payment(TimestampMixin, Base):
         nullable=False
     )
 
+    # Idempotency protection
+    request_id = Column(
+        String(64),
+        unique=True,
+        nullable=True
+    )
+
+    # Mock gateway transaction reference
+    gateway_transaction_id = Column(
+        String(100),
+        unique=True,
+        nullable=True
+    )
+
     amount = Column(
         Numeric(12, 2),
         nullable=False
@@ -394,22 +409,55 @@ class Payment(TimestampMixin, Base):
         nullable=False
     )
 
-    payment_date = Column(
-        DateTime(timezone=True)
+    failure_reason = Column(
+        String(255),
+        nullable=True
     )
 
+    payment_date = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    refunded_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    # Relationships
     invoice = relationship(
         "Invoice",
         back_populates="payments"
     )
 
-    __table_args__ = (
-        CheckConstraint("amount > 0"),
-        CheckConstraint(
-            "status IN "
-            "('pending', 'success', 'failed', 'refunded')"
-        ),
+    webhook_events = relationship(
+        "WebhookEvent",
+        back_populates="payment"
     )
+
+    # Database integrity constraints
+    __table_args__ = (
+    CheckConstraint(
+        "amount > 0"
+    ),
+
+    CheckConstraint(
+        "status IN "
+        "('pending', 'success', 'failed', 'refunded')"
+    ),
+
+    Index(
+        "uq_payment_success_per_invoice",
+        "invoice_id",
+        unique=True,
+        postgresql_where=text(
+            "status = 'success'"
+        ),
+        sqlite_where=text(
+            "status = 'success'"
+        ),
+    ),
+)
 
 
 # 7. Audit Logs Table
@@ -679,4 +727,176 @@ class ProrationAdjustment(Base):
             "ix_proration_invoice",
             "invoice_id",
         ),
+    )
+# ============================================================
+# WEBHOOK EVENT MODEL
+# ============================================================
+
+class WebhookEvent(Base):
+    """
+    Stores mock payment gateway events and their
+    processing history.
+
+    Unique event identifiers prevent the same webhook
+    from being processed multiple times.
+    """
+
+    __tablename__ = "webhook_events"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    event_id = Column(
+        String(100),
+        unique=True,
+        nullable=False
+    )
+
+    payment_id = Column(
+        Integer,
+        ForeignKey("payments.id"),
+        nullable=False,
+        index=True
+    )
+
+    event_type = Column(
+        String(30),
+        nullable=False
+    )
+
+    payload = Column(
+        JSON,
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        default="pending",
+        server_default="pending",
+        nullable=False
+    )
+
+    error_message = Column(
+        String(500),
+        nullable=True
+    )
+
+    received_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    processed_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    # Relationships
+    payment = relationship(
+        "Payment",
+        back_populates="webhook_events"
+    )
+
+    # Database integrity constraints
+    __table_args__ = (
+        CheckConstraint(
+            "event_type IN "
+            "('payment_success', "
+            "'payment_failed', "
+            "'payment_refunded')",
+            name="chk_webhook_event_type"
+        ),
+
+        CheckConstraint(
+            "status IN "
+            "('pending', 'processed', 'failed')",
+            name="chk_webhook_processing_status"
+        ),
+    )
+
+# ============================================================
+# REFUND MODEL
+# ============================================================
+
+class Refund(Base):
+
+    __tablename__ = "refunds"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+    )
+
+    payment_id = Column(
+        Integer,
+        ForeignKey("payments.id"),
+        nullable=False,
+        unique=True,
+    )
+
+    request_id = Column(
+        String(64),
+        nullable=False,
+        unique=True,
+    )
+
+    refund_reference = Column(
+        String(100),
+        nullable=False,
+        unique=True,
+    )
+
+    webhook_event_id = Column(
+        String(100),
+        ForeignKey("webhook_events.event_id"),
+        nullable=False,
+        unique=True,
+    )
+
+    amount = Column(
+        Numeric(12, 2),
+        nullable=False,
+    )
+
+    reason = Column(
+        String(255),
+        nullable=False,
+    )
+
+    performed_by = Column(
+        String(255),
+        nullable=False,
+    )
+
+    refunded_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    payment = relationship("Payment")
+
+    webhook_event = relationship("WebhookEvent")
+
+    __table_args__ = (
+
+        CheckConstraint(
+            "amount > 0",
+            name="chk_refund_positive_amount",
+        ),
+
+        CheckConstraint(
+            "char_length(trim(reason)) >= 3",
+            name="chk_refund_reason_length",
+        ),
+
     )
