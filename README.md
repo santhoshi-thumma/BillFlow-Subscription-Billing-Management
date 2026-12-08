@@ -1,6 +1,38 @@
-# Subscription Billing Management System
+# BillFlow — Subscription Billing Management System
 
-A modular REST API application developed using FastAPI, PostgreSQL and SQLAlchemy for managing subscription-based billing operations.
+A modular full-stack internship application using FastAPI, PostgreSQL and SQLAlchemy for subscription management, billing, simulated payments and administrative analytics.
+
+**Status (8 December 2026):** All three milestones implemented; 704 automated regression tests passed in 4.371 seconds, with zero failures or errors. This is a development/demo system, not a production payment platform.
+
+## Quick start (Windows)
+
+From the project root, with PostgreSQL running and Python installed:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env # Only for a new installation; never overwrite an existing .env
+```
+
+Create a PostgreSQL database and configure DATABASE_URL, SECRET_KEY and PAYMENT_WEBHOOK_SECRET in .env using local credentials and unique secrets. URL-encode special characters in the database password. Initialize the schema using the project initialization module (`python -m app.init_db`) for a fresh database; for existing databases, inspect and apply the required migration modules in numerical order after taking a backup. Do not reset an existing database. Fresh-install and backup-restore procedures have not been independently revalidated in the final regression run.
+
+```powershell
+python -m uvicorn app.main:app --port 8000
+```
+
+Open http://127.0.0.1:8000/signin. Public signup creates regular users only; administrator access must be provisioned through trusted database administration. Keep credentials and database backups private.
+
+## Milestone 1 — Subscription Management
+
+- Plan creation, retrieval, updates and archival.
+- Customer records and subscription lifecycle management.
+- Monthly/yearly billing cycles, trial periods and status transitions.
+- Authentication, validation, database constraints and audit logging.
+
+## Architecture
+
+Browser UI (HTML/CSS/JavaScript, React/Recharts charts) → FastAPI routers → business services → SQLAlchemy ORM → PostgreSQL. Pydantic validates API data; JWT and RBAC protect business APIs. APScheduler handles optional automatic billing and ReportLab generates invoice PDFs.
 
 ## Technology Stack
 
@@ -222,8 +254,8 @@ Test coverage includes:
 
 ### Current Limitations
 
-- Payment gateway integration is pending.
-- Proration and plan change adjustments are pending.
+- Real payment gateway integration is pending; simulated payments are implemented.
+- Proration and plan change adjustments are implemented in Task 2.
 - Automatic trial-to-active conversion is pending.
 - Historical missed billing cycle recovery is limited.
 - Multi-worker scheduler coordination requires further work.
@@ -234,10 +266,10 @@ Test coverage includes:
 
 - [x] Milestone 1 - Subscription Management
 - [x] Milestone 2 Task 1 - Invoice Generation
-- [ ] Milestone 2 Task 2 - Proration and Plan Change Logic
-- [ ] Milestone 2 Task 3 - Mock Payment Gateway and Webhooks
-- [ ] Advanced Tax Calculation and PDF Enhancements
-- [ ] Milestone 3 - Admin Dashboard and Subscription Metrics
+- [x] Milestone 2 Task 2 - Proration and Plan Change Logic
+- [x] Milestone 2 Task 3 - Mock Payment Gateway and Webhooks
+- [x] Advanced Tax Calculation and PDF Enhancements
+- [x] Milestone 3 - Admin Dashboard and Subscription Metrics
 
 ---
 ---
@@ -540,14 +572,14 @@ python -m unittest discover -s tests -v
 - Proration adjustments are recorded separately from historical invoices.
 - Financial adjustments are calculated before tax.
 - Payment collection and customer credit settlement require further integration.
-- Role-based authorization and customer-level data isolation require future implementation.
+- Administrator RBAC is implemented; customer-level data isolation requires future implementation.
 - Automated mock tests do not replace real database concurrency and transaction integration testing.
 
 ### Milestone Status
 
 Milestone 2 Task 2 implementation and regression verification are complete for the current internship development scope.
 
-The next development phase is the Mock Payment Gateway and Webhook Integration.
+Mock Payment Gateway and Webhook Integration is documented in the next section.
 
 ---
 
@@ -678,7 +710,7 @@ python -m unittest discover -s tests -v
 - Only full refunds are supported.
 - INR is the supported currency.
 - No real payment gateway is connected.
-- Role-based financial authorization is not implemented.
+- Administrator-only financial authorization is implemented.
 - Concurrent refund integration testing remains pending.
 - Successful refund execution through the browser requires
   additional testing with an eligible payment.
@@ -833,12 +865,11 @@ python -m unittest discover -s tests -v
 
 ### Current Limitations
 
-- Administrator-specific role authorization is pending.
+- Administrator-specific role authorization is implemented.
 - Churn represents a lifetime cancellation ratio.
 - Trial conversion depends on available audit history.
 - MRR represents estimated recurring revenue.
-- Native CSS and JavaScript charts are used instead
-  of the specified Recharts library.
+- React and Recharts are integrated through a locally served bundle.
 
 ---
 
@@ -977,7 +1008,7 @@ python -m unittest discover -s tests -v
 
 ### Verified Test Results
 
-- Full application regression tests: 603 passed.
+- Historical RBAC-stage regression tests: 603 passed.
 - Dedicated RBAC tests: 9 passed.
 - Scheduler API tests: 19 passed.
 - Manual RBAC security checks: 49 passed.
@@ -1098,11 +1129,11 @@ date filters, pagination controls and empty-state messages.
 - Secure password hashing.
 - Signing key rotation verified.
 - Environment credentials excluded from Git.
-- Temporary security testing accounts deactivated.
+- Earlier temporary security testing accounts deactivated; final Task 3 test-account cleanup is pending.
 
 ### Testing and Validation
 
-- Complete automated regression suite: 666 tests passed.
+- Historical Task 2 regression suite: 666 tests passed.
 - Failed payment retry policy tested.
 - Refund history service and API tested.
 - PostgreSQL query verification completed.
@@ -1129,3 +1160,91 @@ Milestone 3 - Task 2 implementation completed, with the
 remaining verification limitations documented above.
 
 ---
+
+## Milestone 3 — Task 3: Audit Log Viewer and Customer Billing History
+
+### Features
+
+- Administrator-only audit log viewer with customer, entity type, entity ID, action, actor and inclusive UTC date filters.
+- Pagination, refresh and old/new JSON detail inspection.
+- Customer 360 workspace with customer profile, financial and activity summary cards.
+- Chronological subscription, invoice, payment and refund timeline, with event-type filtering and reversible sorting.
+- Subscription history showing historical plan transitions, prices, lifecycle events and recorded proration adjustments.
+- Refund event deduplication and fallback events from billing records when audit history is missing.
+- Empty states, request validation and stale-response protection in the frontend.
+
+### API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /audit-logs | Filter and paginate audit records |
+| GET | /audit-logs/{log_id} | Inspect individual audit record |
+| GET | /customers/{customer_id}/billing-history | Customer billing timeline |
+| GET | /customers/{customer_id}/activity-summary | Financial and activity totals |
+| GET | /subscriptions/{subscription_id}/history | Subscription and plan change history |
+
+All five endpoints require administrator access. Missing authentication returns 401; insufficient privileges return 403. Invalid IDs return 422; missing individual records return 404. An unknown customer filter on the audit list returns an empty result.
+
+Audit list query parameters: `customer_id`, `entity_type`, `entity_id`, `action`, `performed_by`, `from_date`, `to_date`, `skip`, `limit`. Dates use YYYY-MM-DD and UTC boundaries. Customer association is resolved through the related billing entities rather than a direct customer ID column in audit logs.
+
+### Financial definitions
+
+- Total billed: paid, unpaid and failed invoice totals, excluding draft and void invoices.
+- Total paid: gross successful and refunded payment amounts.
+- Total refunded: recorded refund amounts.
+- Net paid: total paid minus total refunded.
+- Outstanding: unpaid and failed invoice totals.
+- Successful payment count excludes payments currently marked refunded.
+- All financial amounts use Decimal and INR; historical proration is displayed separately from invoice totals.
+
+### Implementation files
+
+- `app/services/customer_history_service.py`
+- `app/services/audit_service.py`
+- `app/routers/audit_logs.py`, `customers.py`, `subscriptions.py`
+- `app/schemas.py`
+- `app/templates/audit_logs.html`, `customer_history.html`
+- `app/static/audit_logs.css`, `audit_logs.js`, `customer_history.css`, `customer_history.js`
+- `tests/test_audit_logs.py`, `test_customer_history.py`, `test_customer_history_api.py`
+
+### Final regression results — 8 December 2026
+
+| Test suite | Passed |
+|---|---:|
+| Audit Log API | 21 |
+| Customer History service | 19 |
+| Customer History API | 13 |
+| Complete regression suite (includes the above) | **704** |
+
+38 new tests were added in Task 3. The complete suite ran in 4.371 seconds with zero failures and errors.
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Manual browser verification covered customer selection, financial summaries, empty customer states, timeline filters, subscription history, audit pagination, date filters and role restrictions. Mocked automated tests do not establish exhaustive database concurrency or browser coverage. The Starlette/httpx deprecation warning remains non-blocking.
+
+### Mentor demonstration
+
+Start PostgreSQL and Uvicorn, then sign in using an authorized administrator account. Do not expose passwords or tokens during the demonstration.
+
+| Screen | Local URL | Demonstration |
+|---|---|---|
+| Dashboard | http://127.0.0.1:8000/home | MRR, ARR, charts and recent activity |
+| Subscriptions | http://127.0.0.1:8000/home/subscriptions | Lifecycle, plan changes and proration preview |
+| Invoices | http://127.0.0.1:8000/home/invoices | Invoice totals, status and PDF export |
+| Payments | http://127.0.0.1:8000/home/payments | Transactions, failed payment queue and refunds |
+| Audit Logs | http://127.0.0.1:8000/home/audit-logs | Filters and old/new audit values |
+| Customer 360 | http://127.0.0.1:8000/home/customer-history | Financial summary, timeline and subscription history |
+| Swagger | http://127.0.0.1:8000/docs | API schemas and authorized requests |
+
+Use a regular account separately to demonstrate restricted access. Prefer existing demo records and read-only operations to avoid changing financial data before evaluation.
+
+### Remaining limitations
+
+- Full customer timelines are loaded without server-side pagination; very large histories need optimization.
+- Subscription history currently loads customer history before filtering to the selected subscription.
+- Historical plan names may fall back to the current catalogue when snapshots are missing. Missing historical financial values are not invented.
+- Audit timestamps without timezone information are interpreted as UTC.
+- Real gateway settlement, partial refunds, automatic payment retries, tenant isolation, production deployment hardening and comprehensive concurrency testing remain outside the current verified scope.
+- Final backup, test-account cleanup and submission packaging are separate release-preparation steps; they are not implied by the passing regression suite.

@@ -4,7 +4,11 @@ from fastapi import (
     status
 )
 from sqlalchemy.orm import Session
+from fastapi import Path
 
+from app.schemas import SubscriptionHistoryResponse
+
+from app.services import customer_history_service
 from app.database import get_db
 from app.models import User
 from app.routers.auth import require_admin
@@ -292,4 +296,49 @@ def retrieve_subscription_details(
     return get_subscription_details(
         db=db,
         subscription_id=subscription_id,
+    )
+
+# ============================================================
+# SUBSCRIPTION CHANGE HISTORY API
+# ============================================================
+
+@router.get(
+    "/{subscription_id}/history",
+    response_model=SubscriptionHistoryResponse,
+    status_code=200,
+    summary="Get subscription change history",
+    description=(
+        "Returns the current subscription details, "
+        "historical plan changes, proration adjustments "
+        "and associated billing timeline events. "
+        "Requires administrator privileges."
+    ),
+    responses={
+        401: {
+            "description": "Authentication required"
+        },
+        403: {
+            "description": "Administrator privileges required"
+        },
+        404: {
+            "description": "Subscription not found"
+        },
+        422: {
+            "description": "Invalid subscription ID"
+        }
+    }
+)
+def get_subscription_history(
+    subscription_id: int = Path(
+        ...,
+        gt=0,
+        description="Unique subscription identifier"
+    ),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
+
+    return customer_history_service.get_subscription_history(
+        db=db,
+        subscription_id=subscription_id
     )

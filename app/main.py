@@ -154,6 +154,32 @@ def home_page(request: Request):
         request=request,
         name="home.html"
     )
+# Audit Log Viewer dashboard
+
+@app.get(
+    "/home/audit-logs",
+    response_class=HTMLResponse,
+    include_in_schema=False
+)
+def audit_logs_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="audit_logs.html"
+    )
+# ============================================================
+# CUSTOMER 360 - BILLING HISTORY WORKSPACE
+# ============================================================
+
+@app.get(
+    "/home/customer-history",
+    include_in_schema=False,
+)
+def customer_history_page(request: Request):
+
+    return templates.TemplateResponse(
+        request=request,
+        name="customer_history.html",
+    )
 @app.get(
     "/home/payments",
     include_in_schema=False,
@@ -186,6 +212,18 @@ def subscriptions_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="subscriptions.html"
+    )
+# Audit Log Viewer dashboard
+
+@app.get(
+    "/home/audit-logs",
+    response_class=HTMLResponse,
+    include_in_schema=False
+)
+def audit_logs_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="audit_logs.html"
     )
 @app.get(
     "/scheduler/status",

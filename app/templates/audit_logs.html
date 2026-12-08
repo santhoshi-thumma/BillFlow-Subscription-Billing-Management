@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <title>Audit Log Viewer | BillFlow</title>
+
+    <link rel="stylesheet"
+          href="/static/style.css">
+
+    <link rel="stylesheet"
+          href="/static/audit_logs.css">
+
+    <script src="/static/audit_logs.js" defer></script>
+
+</head>
+
+<body class="audit-page">
+
+    <!-- Authentication loading screen -->
+
+    <div id="auditAuthLoading"
+         class="audit-auth-loading"
+         role="status">
+
+        <div class="audit-spinner"></div>
+
+        <h2>BillFlow</h2>
+
+        <p>Verifying secure administrator access...</p>
+
+    </div>
+
+    <!-- Main application -->
+
+    <div id="auditApp"
+         class="audit-layout"
+         hidden>
+
+        <!-- Sidebar -->
+
+        <aside class="audit-sidebar">
+
+            <div class="audit-brand">
+
+                <div class="audit-brand-icon">B</div>
+
+                <div>
+                    <h2>BillFlow</h2>
+                    <span>Billing Management</span>
+                </div>
+
+            </div>
+
+            <div class="audit-nav-label">
+                WORKSPACE
+            </div>
+
+            <nav class="audit-navigation"
+                 aria-label="Main navigation">
+
+                <a href="/home"
+                   class="audit-nav-item">
+                    &#9638; &nbsp; Dashboard
+                </a>
+
+                <a href="/home/subscriptions"
+                   class="audit-nav-item">
+                    &#8635; &nbsp; Subscriptions
+                </a>
+
+                <a href="/home/invoices"
+                   class="audit-nav-item">
+                    &#9636; &nbsp; Invoices
+                </a>
+
+                <a href="/home/payments"
+                   class="audit-nav-item">
+                    &#8377; &nbsp; Payments
+                </a>
+
+                <div class="audit-nav-label">
+                    MONITORING
+                </div>
+
+                <a href="/home/audit-logs"
+                   class="audit-nav-item active"
+                   aria-current="page">
+                    &#9776; &nbsp; Audit Logs
+                </a>
+                <a href="/home/customer-history"
+   class="audit-nav-item">
+    &#9673; &nbsp; Customer 360&deg;
+</a>
+            </nav>
+
+            <div class="audit-sidebar-footer">
+
+                <div class="audit-security-label">
+                    Secure administrator workspace
+                </div>
+
+                <button type="button"
+                        id="auditLogoutButton"
+                        class="audit-logout-button">
+
+                    Sign out
+
+                </button>
+
+            </div>
+
+        </aside>
+
+        <!-- Main content -->
+
+        <main class="audit-main">
+
+            <!-- Top navigation -->
+
+            <header class="audit-topbar">
+
+                <div class="audit-breadcrumb">
+
+                    <a href="/home">Dashboard</a>
+
+                    <span>/</span>
+
+                    <span>Audit Logs</span>
+
+                </div>
+
+                <div class="audit-user-profile">
+
+                    <div id="auditUserAvatar"
+                         class="audit-avatar">
+                        A
+                    </div>
+
+                    <div>
+
+                        <strong id="auditUserName">
+                            Administrator
+                        </strong>
+
+                        <small id="auditUserRole">
+                            Administrator
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- Page heading -->
+
+            <section class="audit-heading">
+
+                <div>
+
+                    <span class="audit-eyebrow">
+                        SECURITY &amp; MONITORING
+                    </span>
+
+                    <h1>Audit Log Viewer</h1>
+
+                    <p>
+                        Monitor business operations,
+                        track billing activity and review
+                        historical changes across BillFlow.
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="auditRefreshButton"
+                        class="audit-button audit-button-secondary">
+
+                    &#8635; Refresh records
+
+                </button>
+
+            </section>
+
+            <!-- Security information -->
+
+            <section class="audit-security-banner">
+
+                <div class="audit-security-icon">
+                    &#128274;
+                </div>
+
+                <div>
+
+                    <strong>
+                        Administrator-only audit workspace
+                    </strong>
+
+                    <p>
+                        Audit records are available for
+                        monitoring and investigation.
+                        This interface provides read-only access.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- Current page statistics -->
+
+            <section class="audit-metrics"
+                     aria-label="Current page statistics">
+
+                <article class="audit-metric-card">
+
+                    <span class="audit-metric-label">
+                        Records on page
+                    </span>
+
+                    <h2 id="auditMetricRecords">—</h2>
+
+                    <small>Currently displayed records</small>
+
+                </article>
+
+                <article class="audit-metric-card">
+
+                    <span class="audit-metric-label">
+                        Subscription events
+                    </span>
+
+                    <h2 id="auditMetricSubscriptions">—</h2>
+
+                    <small>On the current page</small>
+
+                </article>
+
+                <article class="audit-metric-card">
+
+                    <span class="audit-metric-label">
+                        Invoice events
+                    </span>
+
+                    <h2 id="auditMetricInvoices">—</h2>
+
+                    <small>On the current page</small>
+
+                </article>
+
+                <article class="audit-metric-card">
+
+                    <span class="audit-metric-label">
+                        Payment events
+                    </span>
+
+                    <h2 id="auditMetricPayments">—</h2>
+
+                    <small>On the current page</small>
+
+                </article>
+
+            </section>
+
+            <!-- Advanced filters -->
+
+            <section class="audit-panel">
+
+                <div class="audit-panel-heading">
+
+                    <div>
+
+                        <h2>Advanced filters</h2>
+
+                        <p>
+                            Find specific audit events using
+                            customer, entity, action and date filters.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <form id="auditFilterForm">
+
+                    <div class="audit-filter-grid">
+
+                        <!-- Customer filter -->
+
+                        <div class="audit-field">
+
+                            <label for="auditCustomerFilter">
+                                Customer
+                            </label>
+
+                            <select id="auditCustomerFilter"
+                                    name="customer_id">
+
+                                <option value="">
+                                    All customers
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Entity filter -->
+
+                        <div class="audit-field">
+
+                            <label for="auditEntityFilter">
+                                Entity type
+                            </label>
+
+                            <select id="auditEntityFilter"
+                                    name="entity_type">
+
+                                <option value="">All entities</option>
+
+                                <option value="customer">
+                                    Customer
+                                </option>
+
+                                <option value="plan">
+                                    Plan
+                                </option>
+
+                                <option value="subscription">
+                                    Subscription
+                                </option>
+
+                                <option value="invoice">
+                                    Invoice
+                                </option>
+
+                                <option value="payment">
+                                    Payment
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Entity ID filter -->
+
+                        <div class="audit-field">
+
+                            <label for="auditEntityIdFilter">
+                                Entity ID
+                            </label>
+
+                            <input type="number"
+                                   id="auditEntityIdFilter"
+                                   name="entity_id"
+                                   min="1"
+                                   step="1"
+                                   placeholder="Enter entity ID">
+
+                        </div>
+
+                        <!-- Action filter -->
+
+                        <div class="audit-field">
+
+                            <label for="auditActionFilter">
+                                Action
+                            </label>
+
+                            <select id="auditActionFilter"
+                                    name="action">
+
+                                <option value="">All actions</option>
+
+                                <option value="created">
+                                    Created
+                                </option>
+
+                                <option value="updated">
+                                    Updated
+                                </option>
+
+                                <option value="deleted">
+                                    Deleted
+                                </option>
+
+                                <option value="archived">
+                                    Archived
+                                </option>
+
+                                <option value="plan_changed">
+                                    Plan changed
+                                </option>
+
+                                <option value="status_changed">
+                                    Status changed
+                                </option>
+
+                                <option value="payment_status_changed">
+                                    Invoice payment status changed
+                                </option>
+
+                                <option value="payment_success">
+                                    Payment received
+                                </option>
+
+                                <option value="payment_failed">
+                                    Payment failed
+                                </option>
+
+                                <option value="payment_refunded">
+                                    Payment refunded
+                                </option>
+
+                                <option value="refund_completed">
+                                    Refund completed
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Performed by filter -->
+
+                        <div class="audit-field">
+
+                            <label for="auditPerformedByFilter">
+                                Performed by
+                            </label>
+
+                            <input type="text"
+                                   id="auditPerformedByFilter"
+                                   name="performed_by"
+                                   maxlength="255"
+                                   placeholder="User email or system">
+
+                        </div>
+
+                        <!-- From date -->
+
+                        <div class="audit-field">
+
+                            <label for="auditFromDate">
+                                From date (UTC)
+                            </label>
+
+                            <input type="date"
+                                   id="auditFromDate"
+                                   name="from_date">
+
+                        </div>
+
+                        <!-- To date -->
+
+                        <div class="audit-field">
+
+                            <label for="auditToDate">
+                                To date (UTC)
+                            </label>
+
+                            <input type="date"
+                                   id="auditToDate"
+                                   name="to_date">
+
+                        </div>
+
+                        <!-- Page size -->
+
+                        <div class="audit-field">
+
+                            <label for="auditPageSize">
+                                Records per page
+                            </label>
+
+                            <select id="auditPageSize">
+
+                                <option value="10" selected>
+                                    10 records
+                                </option>
+
+                                <option value="25">
+                                    25 records
+                                </option>
+
+                                <option value="50">
+                                    50 records
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div id="auditFilterError"
+                         class="audit-error-message"
+                         role="alert"
+                         hidden>
+                    </div>
+
+                    <div class="audit-filter-actions">
+
+                        <button type="button"
+                                id="auditResetButton"
+                                class="audit-button audit-button-secondary">
+
+                            Reset filters
+
+                        </button>
+
+                        <button type="submit"
+                                class="audit-button audit-button-primary">
+
+                            Apply filters
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- Audit log records -->
+
+            <section class="audit-panel">
+
+                <div class="audit-panel-heading">
+
+                    <div>
+
+                        <h2>Activity records</h2>
+
+                        <p>
+                            Review audit events in
+                            reverse chronological order.
+                            All timestamps are displayed in UTC.
+                        </p>
+
+                    </div>
+
+                    <span id="auditRecordCount"
+                          class="audit-count-badge"
+                          aria-live="polite">
+
+                        Loading...
+
+                    </span>
+
+                </div>
+
+                <!-- API error state -->
+
+                <div id="auditApiError"
+                     class="audit-error-message"
+                     role="alert"
+                     hidden>
+                </div>
+
+                <!-- Loading state -->
+
+                <div id="auditTableLoading"
+                     class="audit-loading-state"
+                     role="status">
+
+                    <div class="audit-spinner"></div>
+
+                    <p>Loading audit records...</p>
+
+                </div>
+
+                <!-- Empty state -->
+
+                <div id="auditEmptyState"
+                     class="audit-empty-state"
+                     hidden>
+
+                    <div class="audit-empty-icon">
+                        &#9776;
+                    </div>
+
+                    <h3>No audit records found</h3>
+
+                    <p>
+                        Try changing or resetting your filters.
+                    </p>
+
+                </div>
+
+                <!-- Audit table -->
+
+                <div id="auditTableContainer"
+                     class="audit-table-container"
+                     hidden>
+
+                    <table class="audit-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">Date &amp; time</th>
+
+                                <th scope="col">Action</th>
+
+                                <th scope="col">Entity type</th>
+
+                                <th scope="col">Entity ID</th>
+
+                                <th scope="col">Performed by</th>
+
+                                <th scope="col">Details</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="auditTableBody">
+
+                            <!-- JavaScript renders records here -->
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- Pagination -->
+
+                <div class="audit-pagination">
+
+                    <span id="auditPaginationInfo"
+                          aria-live="polite">
+
+                        Page 1
+
+                    </span>
+
+                    <div class="audit-pagination-buttons">
+
+                        <button type="button"
+                                id="auditPreviousButton"
+                                class="audit-button audit-button-secondary"
+                                disabled>
+
+                            &larr; Previous
+
+                        </button>
+
+                        <button type="button"
+                                id="auditNextButton"
+                                class="audit-button audit-button-secondary"
+                                disabled>
+
+                            Next &rarr;
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Footer -->
+
+            <footer class="audit-footer">
+
+                <span>BillFlow Billing Management</span>
+
+                <span>Audit &amp; Compliance Workspace</span>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- Audit details dialog -->
+
+    <dialog id="auditDetailsDialog"
+            class="audit-details-dialog"
+            aria-labelledby="auditDetailsTitle">
+
+        <div class="audit-dialog-header">
+
+            <div>
+
+                <span class="audit-eyebrow">
+                    AUDIT RECORD
+                </span>
+
+                <h2 id="auditDetailsTitle">
+                    Audit event details
+                </h2>
+
+            </div>
+
+            <button type="button"
+                    id="auditCloseDetails"
+                    class="audit-close-button"
+                    aria-label="Close audit details">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="audit-dialog-content">
+
+            <div id="auditDetailsLoading"
+                 class="audit-loading-state"
+                 role="status"
+                 hidden>
+
+                Loading audit details...
+
+            </div>
+
+            <div id="auditDetailsError"
+                 class="audit-error-message"
+                 role="alert"
+                 hidden>
+            </div>
+
+            <div id="auditDetailsContent" hidden>
+
+                <dl class="audit-details-grid">
+
+                    <div>
+                        <dt>Audit ID</dt>
+                        <dd id="detailAuditId">—</dd>
+                    </div>
+
+                    <div>
+                        <dt>Action</dt>
+                        <dd id="detailAction">—</dd>
+                    </div>
+
+                    <div>
+                        <dt>Entity type</dt>
+                        <dd id="detailEntityType">—</dd>
+                    </div>
+
+                    <div>
+                        <dt>Entity ID</dt>
+                        <dd id="detailEntityId">—</dd>
+                    </div>
+
+                    <div>
+                        <dt>Performed by</dt>
+                        <dd id="detailPerformedBy">—</dd>
+                    </div>
+
+                    <div>
+                        <dt>Date &amp; time (UTC)</dt>
+                        <dd id="detailCreatedAt">—</dd>
+                    </div>
+
+                </dl>
+
+                <div class="audit-comparison-grid">
+
+                    <section class="audit-value-panel">
+
+                        <h3>Previous values</h3>
+
+                        <pre id="detailOldValue">—</pre>
+
+                    </section>
+
+                    <section class="audit-value-panel">
+
+                        <h3>Updated values</h3>
+
+                        <pre id="detailNewValue">—</pre>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="audit-dialog-footer">
+
+            <button type="button"
+                    id="auditDetailsDone"
+                    class="audit-button audit-button-secondary">
+
+                Close details
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+</body>
+
+</html>

@@ -972,3 +972,205 @@ class RefundHistoryResponse(BaseModel):
     model_config = ConfigDict(
         from_attributes=True
     )
+
+# ==========================================================
+# MILESTONE 3 - TASK 3: CUSTOMER BILLING TIMELINE SCHEMAS
+# ==========================================================
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class BillingTimelineEvent(BaseModel):
+
+    event_id: str
+
+    event_type: str
+
+    title: str
+
+    description: str
+
+    entity_type: Literal[
+        "subscription",
+        "invoice",
+        "payment",
+        "refund"
+    ]
+
+    entity_id: int
+
+    customer_id: int
+
+    subscription_id: int | None = None
+
+    invoice_id: int | None = None
+
+    payment_id: int | None = None
+
+    refund_id: int | None = None
+
+    amount: Decimal | None = None
+
+    currency: Literal["INR"] = "INR"
+
+    old_status: str | None = None
+
+    new_status: str | None = None
+
+    old_plan_name: str | None = None
+
+    new_plan_name: str | None = None
+
+    reference: str | None = None
+
+    performed_by: str | None = None
+
+    occurred_at: datetime
+
+    source: Literal["audit_log", "billing_record"]
+
+    audit_log_id: int | None = None
+
+
+class CustomerBillingHistoryResponse(BaseModel):
+
+    customer_id: int
+
+    customer_name: str
+
+    customer_email: str
+
+    company_name: str | None = None
+
+    total_events: int = Field(ge=0)
+
+    total_subscriptions: int = Field(ge=0)
+
+    total_invoices: int = Field(ge=0)
+
+    total_payments: int = Field(ge=0)
+
+    total_refunds: int = Field(ge=0)
+
+    currency: Literal["INR"] = "INR"
+
+    events: list[BillingTimelineEvent] = Field(
+        default_factory=list
+    )
+
+# ============================================================
+# SUBSCRIPTION CHANGE HISTORY SCHEMAS
+# ============================================================
+
+class SubscriptionPlanChangeResponse(BaseModel):
+
+    audit_log_id: int
+
+    subscription_id: int
+
+    old_plan_id: int | None = None
+    new_plan_id: int | None = None
+
+    old_plan_name: str | None = None
+    new_plan_name: str | None = None
+
+    old_plan_price: Decimal | None = None
+    new_plan_price: Decimal | None = None
+
+    adjustment_type: str | None = None
+
+    charge_amount: Decimal | None = None
+    credit_amount: Decimal | None = None
+    net_amount: Decimal | None = None
+
+    amount_due: Decimal | None = None
+    customer_credit: Decimal | None = None
+
+    currency: Literal["INR"] = "INR"
+
+    performed_by: str | None = None
+
+    occurred_at: datetime
+
+
+class SubscriptionHistoryResponse(BaseModel):
+
+    subscription_id: int
+
+    customer_id: int
+    customer_name: str
+
+    current_plan_id: int
+    current_plan_name: str
+
+    current_status: str
+
+    total_plan_changes: int = Field(ge=0)
+
+    total_events: int = Field(ge=0)
+
+    currency: Literal["INR"] = "INR"
+
+    plan_changes: list[SubscriptionPlanChangeResponse] = Field(
+        default_factory=list
+    )
+
+    events: list[BillingTimelineEvent] = Field(
+        default_factory=list
+    )
+
+# ============================================================
+# CUSTOMER ACTIVITY SUMMARY SCHEMA
+# ============================================================
+
+class CustomerActivitySummaryResponse(BaseModel):
+
+    # Customer information
+
+    customer_id: int
+    customer_name: str
+    customer_email: str
+    company_name: str | None = None
+
+    # Subscription statistics
+
+    total_subscriptions: int = Field(ge=0)
+    active_subscriptions: int = Field(ge=0)
+    trial_subscriptions: int = Field(ge=0)
+    past_due_subscriptions: int = Field(ge=0)
+    paused_subscriptions: int = Field(ge=0)
+    cancelled_subscriptions: int = Field(ge=0)
+
+    # Invoice statistics
+
+    total_invoices: int = Field(ge=0)
+    paid_invoices: int = Field(ge=0)
+    unpaid_invoices: int = Field(ge=0)
+    failed_invoices: int = Field(ge=0)
+    draft_invoices: int = Field(ge=0)
+    void_invoices: int = Field(ge=0)
+
+    # Payment statistics
+
+    total_payments: int = Field(ge=0)
+    successful_payments: int = Field(ge=0)
+    failed_payments: int = Field(ge=0)
+    pending_payments: int = Field(ge=0)
+    refunded_payments: int = Field(ge=0)
+
+    # Refund statistics
+
+    refunds: int = Field(ge=0)
+
+    # Financial summary
+
+    total_billed: Decimal = Field(ge=0)
+    total_paid: Decimal = Field(ge=0)
+    total_refunded: Decimal = Field(ge=0)
+    net_paid: Decimal = Field(ge=0)
+    total_outstanding: Decimal = Field(ge=0)
+
+    currency: Literal["INR"] = "INR"

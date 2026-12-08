@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Customer 360° | BillFlow</title>
+
+    <link rel="stylesheet"
+          href="/static/customer_history.css">
+
+    <script src="/static/customer_history.js"
+            defer></script>
+</head>
+
+<body>
+
+    <!-- Authentication loading screen -->
+    <div id="authLoading" class="auth-loading"
+         role="status">
+        <div class="loading-spinner"></div>
+        <h2>BillFlow</h2>
+        <p>Verifying administrator access...</p>
+    </div>
+
+    <!-- Protected application workspace -->
+    <div id="appShell" class="app-shell" hidden>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-logo">B</div>
+
+                <div>
+                    <h2>BillFlow</h2>
+                    <p>Billing Management</p>
+                </div>
+            </div>
+
+            <nav class="navigation"
+                 aria-label="Main navigation">
+
+                <p class="nav-heading">WORKSPACE</p>
+
+                <a href="/home" class="nav-item">
+                    ▦ &nbsp; Dashboard
+                </a>
+
+                <a href="/home/subscriptions"
+                   class="nav-item">
+                    ↻ &nbsp; Subscriptions
+                </a>
+
+                <a href="/home/invoices"
+                   class="nav-item">
+                    ▤ &nbsp; Invoices
+                </a>
+
+                <a href="/home/payments"
+                   class="nav-item">
+                    ₹ &nbsp; Payments
+                </a>
+
+                <p class="nav-heading">MONITORING</p>
+
+                <a href="/home/audit-logs"
+                   class="nav-item">
+                    ☰ &nbsp; Audit Logs
+                </a>
+
+                <a href="/home/customer-history"
+                   class="nav-item active"
+                   aria-current="page">
+                    ◉ &nbsp; Customer 360°
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Secure administrator workspace</p>
+
+                <button id="logoutButton"
+                        class="logout-button"
+                        type="button">
+                    Sign out
+                </button>
+            </div>
+
+        </aside>
+
+        <!-- Main workspace -->
+        <main class="main-content">
+
+            <!-- Top navigation -->
+            <header class="topbar">
+
+                <div class="breadcrumb">
+                    <a href="/home">Dashboard</a>
+                    <span>/</span>
+                    <span>Customer 360°</span>
+                </div>
+
+                <div class="user-profile">
+                    <div id="userAvatar"
+                         class="user-avatar">A</div>
+
+                    <div>
+                        <strong id="userName">
+                            Administrator
+                        </strong>
+
+                        <small>Administrator</small>
+                    </div>
+                </div>
+
+            </header>
+
+            <!-- Page introduction -->
+            <section class="page-heading">
+
+                <div>
+                    <p class="eyebrow">
+                        CUSTOMER INTELLIGENCE
+                    </p>
+
+                    <h1>Customer 360°</h1>
+
+                    <p class="page-description">
+                        Explore the complete customer billing
+                        lifecycle, financial activity and
+                        subscription evolution.
+                    </p>
+                </div>
+
+                <button id="refreshButton"
+                        class="button secondary-button"
+                        type="button"
+                        disabled>
+                    ↻ Refresh workspace
+                </button>
+
+            </section>
+
+            <!-- Security information -->
+            <section class="security-banner">
+
+                <div class="security-icon">🔒</div>
+
+                <div>
+                    <strong>
+                        Administrator-only intelligence workspace
+                    </strong>
+
+                    <p>
+                        Historical billing information is
+                        available for read-only analysis
+                        and investigation.
+                    </p>
+                </div>
+
+            </section>
+
+            <!-- Customer selection -->
+            <section class="panel customer-selector-panel">
+
+                <div class="section-heading">
+                    <h2>Select customer</h2>
+
+                    <p>
+                        Choose a customer to explore their
+                        complete billing journey.
+                    </p>
+                </div>
+
+                <div class="customer-selector">
+
+                    <div class="form-group">
+                        <label for="customerSelect">
+                            Customer
+                        </label>
+
+                        <select id="customerSelect" disabled>
+                            <option value="">
+                                Select a customer
+                            </option>
+                        </select>
+                    </div>
+
+                    <button id="loadCustomerButton"
+                            class="button primary-button"
+                            type="button"
+                            disabled>
+                        Explore customer
+                    </button>
+
+                </div>
+
+                <div id="workspaceError"
+                     class="error-message"
+                     role="alert"
+                     hidden>
+                </div>
+
+            </section>
+
+            <!-- Initial empty state -->
+            <section id="initialState"
+                     class="panel empty-state">
+
+                <div class="empty-icon">◉</div>
+
+                <h2>Your customer intelligence starts here</h2>
+
+                <p>
+                    Select a customer to view their financial
+                    summary, billing timeline and subscription
+                    history.
+                </p>
+
+            </section>
+
+            <!-- Workspace loading state -->
+            <section id="workspaceLoading"
+                     class="panel loading-state"
+                     role="status"
+                     hidden>
+
+                <div class="loading-spinner"></div>
+
+                <h3>Loading customer intelligence...</h3>
+
+                <p>
+                    Retrieving billing records and
+                    historical activity.
+                </p>
+
+            </section>
+
+            <!-- Customer intelligence content -->
+            <div id="customerWorkspace" hidden>
+
+                <!-- Customer profile -->
+                <section class="panel customer-profile">
+
+                    <div class="customer-identity">
+
+                        <div id="customerAvatar"
+                             class="customer-avatar">
+                            C
+                        </div>
+
+                        <div>
+                            <p class="eyebrow">
+                                CUSTOMER PROFILE
+                            </p>
+
+                            <h2 id="customerName">—</h2>
+
+                            <p id="customerCompany">—</p>
+
+                            <p id="customerEmail">—</p>
+                        </div>
+
+                    </div>
+
+                    <div class="customer-reference">
+                        <span>Customer reference</span>
+
+                        <strong id="customerReference">
+                            —
+                        </strong>
+                    </div>
+
+                </section>
+
+                <!-- Financial intelligence -->
+                <section class="intelligence-section">
+
+                    <div class="section-heading">
+                        <p class="eyebrow">
+                            FINANCIAL INTELLIGENCE
+                        </p>
+
+                        <h2>Customer financial overview</h2>
+
+                        <p>
+                            Lifetime billing and collection
+                            performance in INR.
+                        </p>
+                    </div>
+
+                    <div class="financial-grid">
+
+                        <article class="metric-card blue">
+                            <span>Total billed</span>
+                            <h3 id="totalBilled">₹0.00</h3>
+                            <small>Issued billable invoices</small>
+                        </article>
+
+                        <article class="metric-card green">
+                            <span>Gross payments</span>
+                            <h3 id="totalPaid">₹0.00</h3>
+                            <small>Before refund deductions</small>
+                        </article>
+
+                        <article class="metric-card purple">
+                            <span>Total refunded</span>
+                            <h3 id="totalRefunded">₹0.00</h3>
+                            <small>Completed refunds</small>
+                        </article>
+
+                        <article class="metric-card teal">
+                            <span>Net collected</span>
+                            <h3 id="netPaid">₹0.00</h3>
+                            <small>Gross payments minus refunds</small>
+                        </article>
+
+                        <article class="metric-card orange">
+                            <span>Outstanding amount</span>
+                            <h3 id="totalOutstanding">₹0.00</h3>
+                            <small>Unpaid and failed invoices</small>
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <!-- Customer activity summary -->
+                <section class="intelligence-section">
+
+                    <div class="section-heading">
+                        <h2>Customer activity summary</h2>
+
+                        <p>
+                            Subscription and transaction
+                            activity at a glance.
+                        </p>
+                    </div>
+
+                    <div class="activity-grid">
+
+                        <article class="metric-card blue">
+                            <span>Total subscriptions</span>
+                            <h3 id="totalSubscriptions">0</h3>
+                        </article>
+
+                        <article class="metric-card green">
+                            <span>Active subscriptions</span>
+                            <h3 id="activeSubscriptions">0</h3>
+                        </article>
+
+                        <article class="metric-card purple">
+                            <span>Total invoices</span>
+                            <h3 id="totalInvoices">0</h3>
+                        </article>
+
+                        <article class="metric-card teal">
+                            <span>Total payments</span>
+                            <h3 id="totalPayments">0</h3>
+                        </article>
+
+                        <article class="metric-card red">
+                            <span>Failed payments</span>
+                            <h3 id="failedPayments">0</h3>
+                        </article>
+
+                        <article class="metric-card orange">
+                            <span>Completed refunds</span>
+                            <h3 id="totalRefunds">0</h3>
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <!-- Workspace tabs -->
+                <div class="workspace-tabs"
+                     role="tablist"
+                     aria-label="Customer history views">
+
+                    <button id="timelineTab"
+                            class="workspace-tab active"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="timelinePanel">
+                        Billing Timeline
+                    </button>
+
+                    <button id="subscriptionTab"
+                            class="workspace-tab"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="subscriptionPanel"
+                            tabindex="-1">
+                        Subscription History
+                    </button>
+
+                </div>
+
+                <!-- Billing timeline -->
+                <section id="timelinePanel"
+                         class="panel"
+                         role="tabpanel"
+                         aria-labelledby="timelineTab">
+
+                    <div class="section-heading">
+                        <p class="eyebrow">
+                            LIFECYCLE INTELLIGENCE
+                        </p>
+
+                        <h2>Customer billing timeline</h2>
+
+                        <p>
+                            Explore subscription, invoice,
+                            payment and refund events.
+                            All timestamps are displayed in UTC.
+                        </p>
+                    </div>
+
+                    <div class="timeline-toolbar">
+
+                        <div class="form-group">
+
+                            <label for="eventTypeFilter">
+                                Event category
+                            </label>
+
+                            <select id="eventTypeFilter">
+                                <option value="">
+                                    All events
+                                </option>
+
+                                <option value="subscription">
+                                    Subscription events
+                                </option>
+
+                                <option value="invoice">
+                                    Invoice events
+                                </option>
+
+                                <option value="payment">
+                                    Payment events
+                                </option>
+
+                                <option value="refund">
+                                    Refund events
+                                </option>
+                            </select>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="timelineOrder">
+                                Timeline order
+                            </label>
+
+                            <select id="timelineOrder">
+                                <option value="asc">
+                                    Oldest first
+                                </option>
+
+                                <option value="desc">
+                                    Newest first
+                                </option>
+                            </select>
+
+                        </div>
+
+                        <div class="event-counter"
+                             id="timelineCount"
+                             aria-live="polite">
+                            0 events
+                        </div>
+
+                    </div>
+
+                    <div id="billingTimeline"
+                         class="billing-timeline">
+                    </div>
+
+                    <div id="timelineEmpty"
+                         class="empty-state"
+                         hidden>
+
+                        <div class="empty-icon">☰</div>
+
+                        <h3>No billing events found</h3>
+
+                        <p>
+                            No events match the selected
+                            category.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- Subscription change history -->
+                <section id="subscriptionPanel"
+                         class="panel"
+                         role="tabpanel"
+                         aria-labelledby="subscriptionTab"
+                         hidden>
+
+                    <div class="section-heading">
+
+                        <p class="eyebrow">
+                            SUBSCRIPTION INTELLIGENCE
+                        </p>
+
+                        <h2>Subscription change history</h2>
+
+                        <p>
+                            Review historical plan transitions,
+                            status changes and financial
+                            adjustments.
+                        </p>
+
+                    </div>
+
+                    <div class="subscription-selector">
+
+                        <div class="form-group">
+
+                            <label for="subscriptionSelect">
+                                Subscription
+                            </label>
+
+                            <select id="subscriptionSelect">
+                                <option value="">
+                                    Select a subscription
+                                </option>
+                            </select>
+
+                        </div>
+
+                        <button id="loadSubscriptionButton"
+                                class="button primary-button"
+                                type="button"
+                                disabled>
+                            View history
+                        </button>
+
+                    </div>
+
+                    <div id="subscriptionError"
+                         class="error-message"
+                         role="alert"
+                         hidden>
+                    </div>
+
+                    <div id="subscriptionLoading"
+                         class="loading-state"
+                         role="status"
+                         hidden>
+
+                        <div class="loading-spinner"></div>
+
+                        <p>Loading subscription history...</p>
+
+                    </div>
+
+                    <div id="subscriptionInitial"
+                         class="empty-state">
+
+                        <div class="empty-icon">↻</div>
+
+                        <h3>Select a subscription</h3>
+
+                        <p>
+                            Discover its historical plan
+                            changes and billing activity.
+                        </p>
+
+                    </div>
+
+                    <div id="subscriptionContent" hidden>
+
+                        <!-- Current subscription information -->
+                        <div class="subscription-overview">
+
+                            <article class="metric-card blue">
+                                <span>Current plan</span>
+                                <h3 id="currentPlan">—</h3>
+                            </article>
+
+                            <article class="metric-card green">
+                                <span>Current status</span>
+                                <h3 id="currentStatus">—</h3>
+                            </article>
+
+                            <article class="metric-card purple">
+                                <span>Plan changes</span>
+                                <h3 id="totalPlanChanges">0</h3>
+                            </article>
+
+                            <article class="metric-card teal">
+                                <span>Lifecycle events</span>
+                                <h3 id="subscriptionEventCount">
+                                    0
+                                </h3>
+                            </article>
+
+                        </div>
+
+                        <!-- Visual plan transitions -->
+                        <div class="history-section">
+
+                            <h3>Plan evolution</h3>
+
+                            <p>
+                                Historical plan transitions
+                                and associated proration
+                                adjustments.
+                            </p>
+
+                            <div id="planChanges"
+                                 class="plan-changes">
+                            </div>
+
+                            <div id="planChangesEmpty"
+                                 class="empty-state"
+                                 hidden>
+
+                                <h3>No plan changes recorded</h3>
+
+                                <p>
+                                    This subscription has no
+                                    recorded plan transitions.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Subscription event timeline -->
+                        <div class="history-section">
+
+                            <h3>Subscription lifecycle</h3>
+
+                            <div id="subscriptionTimeline"
+                                 class="billing-timeline">
+                            </div>
+
+                            <div id="subscriptionEventsEmpty"
+                                 class="empty-state"
+                                 hidden>
+
+                                <h3>No lifecycle events found</h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- Footer -->
+            <footer class="page-footer">
+
+                <span>BillFlow Billing Management</span>
+
+                <span>
+                    Customer Intelligence & Lifecycle Workspace
+                </span>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
