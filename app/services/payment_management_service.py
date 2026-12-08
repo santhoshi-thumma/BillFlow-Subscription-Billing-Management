@@ -1,10 +1,10 @@
 
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timezone, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from fastapi import HTTPException, status
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.models import Invoice, Payment
 
@@ -14,6 +14,7 @@ from app.schemas import (
     PaymentResponse,
     PaymentStatus,
     PaymentSummaryResponse,
+    FailedPaymentResponse,
 )
 
 
@@ -533,3 +534,265 @@ def get_payment_summary(
         success_rate=success_rate,
         currency="INR",
     )
+# ============================================================
+# MILESTONE 3 - FAILED PAYMENT RETRY POLICY
+# ============================================================
+
+MAX_RETRY_ATTEMPTS = 3
+
+RETRY_DELAYS_HOURS = (24, 48, 72)
+
+
+def calculate_retry_information(
+    total_attempts: int,
+    last_failed_at: datetime,
+    current_time: datetime | None = None,
+) -> dict:
+
+    if total_attempts < 1:
+        raise ValueError(
+            "Total attempts must be at least one"
+        )
+
+    if current_time is None:
+        current_time = datetime.now(timezone.utc)
+
+    if last_failed_at.tzinfo is None:
+        last_failed_at = last_failed_at.replace(
+            tzinfo=timezone.utc
+        )
+
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(
+            tzinfo=timezone.utc
+        )
+
+    retry_attempt_count = total_attempts - 1
+
+    if retry_attempt_count >= MAX_RETRY_ATTEMPTS:
+
+        return {
+            "total_attempts": total_attempts,
+            "retry_attempt_count": retry_attempt_count,
+            "max_retry_attempts": MAX_RETRY_ATTEMPTS,
+            "next_retry_date": None,
+            "retry_eligible": False,
+            "retry_status": "exhausted",
+        }
+
+    delay_hours = RETRY_DELAYS_HOURS[
+        retry_attempt_count
+    ]
+
+    next_retry_date = (
+        last_failed_at
+        + timedelta(hours=delay_hours)
+    )
+
+    retry_eligible = (
+        current_time >= next_retry_date
+    )
+
+    return {
+        "total_attempts": total_attempts,
+        "retry_attempt_count": retry_attempt_count,
+        "max_retry_attempts": MAX_RETRY_ATTEMPTS,
+        "next_retry_date": next_retry_date,
+        "retry_eligible": retry_eligible,
+        "retry_status": (
+            "ready" if retry_eligible else "waiting"
+        ),
+    }
+# ============================================================
+# MILESTONE 3 - FAILED PAYMENT QUEUE SERVICE
+# ============================================================
+
+def list_failed_payments(
+    db: Session,
+    search: str | None = None,
+    customer_id: int | None = None,
+    from_date: date | None = None,
+    to_date: date | None = None,
+    skip: int = 0,
+    limit: int = DEFAULT_PAYMENT_LIMIT,
+) -> list[FailedPaymentResponse]:
+
+    validate_payment_history_filters(
+        skip=skip,
+        limit=limit,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+    if customer_id is not None and customer_id <= 0:
+
+        raise HTTPException(
+            status_code=422,
+            detail="Customer ID must be greater than zero",
+        )
+
+    # Separate aliases for payment history analysis
+
+    newer_payment = aliased(Payment)
+
+    attempt_payment = aliased(Payment)
+
+    # Check whether a newer payment attempt exists
+
+    newer_payment_exists = (
+        select(newer_payment.id)
+        .where(
+            newer_payment.invoice_id == Payment.invoice_id,
+            or_(
+                newer_payment.created_at > Payment.created_at,
+                (
+                    newer_payment.created_at == Payment.created_at
+                )
+                & (newer_payment.id > Payment.id),
+            ),
+        )
+        .correlate(Payment)
+        .exists()
+    )
+
+    # Count recorded payment attempts for the invoice
+
+    total_attempts = (
+        select(func.count(attempt_payment.id))
+        .where(
+            attempt_payment.invoice_id == Payment.invoice_id
+        )
+        .correlate(Payment)
+        .scalar_subquery()
+    )
+
+    # Retrieve unresolved failed payments only
+
+    statement = (
+        select(
+            Payment,
+            Invoice,
+            total_attempts.label("total_attempts"),
+        )
+        .join(
+            Invoice,
+            Payment.invoice_id == Invoice.id,
+        )
+        .where(
+            Payment.status == "failed",
+            Invoice.status.in_(["failed", "unpaid"]),
+            ~newer_payment_exists,
+        )
+    )
+
+    # Search filter
+
+    if search and search.strip():
+
+        pattern = build_payment_search_pattern(search)
+
+        statement = statement.where(
+            or_(
+                Invoice.invoice_number.ilike(
+                    pattern, escape="\\"
+                ),
+                Invoice.customer_name.ilike(
+                    pattern, escape="\\"
+                ),
+                Invoice.customer_email.ilike(
+                    pattern, escape="\\"
+                ),
+                Payment.payment_reference.ilike(
+                    pattern, escape="\\"
+                ),
+                Payment.gateway_transaction_id.ilike(
+                    pattern, escape="\\"
+                ),
+            )
+        )
+
+    # Customer filter
+
+    if customer_id is not None:
+
+        statement = statement.where(
+            Invoice.customer_id == customer_id
+        )
+
+    # Latest failure timestamp
+
+    failure_timestamp = func.coalesce(
+        Payment.payment_date,
+        Payment.created_at,
+    )
+
+    # Date range filters
+
+    if from_date is not None:
+
+        start_datetime = datetime.combine(
+            from_date,
+            time.min,
+            tzinfo=timezone.utc,
+        )
+
+        statement = statement.where(
+            failure_timestamp >= start_datetime
+        )
+
+    if to_date is not None:
+
+        end_datetime = datetime.combine(
+            to_date,
+            time.max,
+            tzinfo=timezone.utc,
+        )
+
+        statement = statement.where(
+            failure_timestamp <= end_datetime
+        )
+
+    # Sorting and pagination
+
+    statement = (
+        statement
+        .order_by(
+            failure_timestamp.desc(),
+            Payment.id.desc(),
+        )
+        .offset(skip)
+        .limit(limit)
+    )
+
+    rows = db.execute(statement).all()
+
+    failed_payments = []
+
+    current_time = datetime.now(timezone.utc)
+
+    for payment, invoice, attempt_count in rows:
+
+        payment_details = build_payment_details_response(
+            payment=payment,
+            invoice=invoice,
+        )
+
+        last_failed_at = (
+            payment.payment_date
+            or payment.created_at
+        )
+
+        retry_information = calculate_retry_information(
+            total_attempts=int(attempt_count),
+            last_failed_at=last_failed_at,
+            current_time=current_time,
+        )
+
+        failed_payments.append(
+            FailedPaymentResponse(
+                **payment_details.model_dump(),
+                **retry_information,
+            )
+        )
+
+    return failed_payments

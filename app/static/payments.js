@@ -261,6 +261,7 @@ function createStatus(value) {
 }
 
 function renderPayments(payments) {
+
     const tbody = $("paymentRows");
 
     tbody.replaceChildren();
@@ -268,8 +269,10 @@ function renderPayments(payments) {
     $("emptyState").hidden = payments.length !== 0;
 
     payments.forEach(payment => {
+
         const row = document.createElement("tr");
 
+        // Payment ID and internal reference
         row.appendChild(
             createCell(
                 `#${payment.id}`,
@@ -277,6 +280,14 @@ function renderPayments(payments) {
             )
         );
 
+        // Invoice number
+        row.appendChild(
+            createCell(
+                payment.invoice_number
+            )
+        );
+
+        // Customer information
         row.appendChild(
             createCell(
                 payment.customer_name,
@@ -284,34 +295,51 @@ function renderPayments(payments) {
             )
         );
 
+        // Payment method
         row.appendChild(
-            createCell(methodName(payment.payment_method))
+            createCell(
+                methodName(payment.payment_method)
+            )
         );
 
+        // Transaction amount
         row.appendChild(
-            createCell(money(payment.amount))
+            createCell(
+                money(payment.amount)
+            )
         );
 
-        row.appendChild(createStatus(payment.status));
-
+        // Payment status
         row.appendChild(
-            createCell(formatDate(payment.created_at))
+            createStatus(payment.status)
         );
 
-        const actionCell = document.createElement("td");
+        // Gateway transaction reference
+        row.appendChild(
+            createCell(
+                payment.gateway_transaction_id
+                    || "Not assigned"
+            )
+        );
 
-        const button = document.createElement("button");
+        // Actual payment date
+        row.appendChild(
+            createCell(
+                payment.payment_date
+                    ? formatDate(payment.payment_date)
+                    : "Not processed",
 
-        button.className = "details-btn";
-        button.textContent = "View details";
+                `Created: ${formatDate(payment.created_at)}`
+            )
+        );
 
-        button.addEventListener("click", () => {
-            openDetails(payment.id);
-        });
+        // Payment details action
+        row.appendChild(
+            createMonitoringAction(payment.id)
+        );
 
-        actionCell.appendChild(button);
-        row.appendChild(actionCell);
         tbody.appendChild(row);
+
     });
 }
 
@@ -360,20 +388,43 @@ async function loadPayments(targetPage = page) {
 }
 
 async function refreshDashboard() {
+
     $("refreshBtn").disabled = true;
 
+    const currentSection = activeMonitoringTab;
+
     try {
-        await Promise.all([
-            loadSummary(),
-            loadPayments()
-        ]);
+
+        const tasks = [
+            loadSummary()
+        ];
+
+        if (currentSection === "transactions") {
+
+            tasks.push(
+                loadPayments()
+            );
+
+        } else {
+
+            tasks.push(
+                loadMonitoringRecords(currentSection)
+            );
+
+        }
+
+        await Promise.all(tasks);
+
     } catch (error) {
+
         notify(error.message, true);
+
     } finally {
+
         $("refreshBtn").disabled = false;
+
     }
 }
-
 
 // ============================================================
 // PAYMENT DETAILS
@@ -713,7 +764,578 @@ $("logoutBtn").addEventListener("click", redirectToSignin);
 // ============================================================
 // APPLICATION INITIALIZATION
 // ============================================================
+// ============================================================
+// MILESTONE 3 - PAYMENT MONITORING
+// ============================================================
 
+let activeMonitoringTab = "transactions";
+
+const monitoringState = {
+    failed: {
+        page: 0,
+        hasNextPage: false,
+        version: 0,
+        filters: new URLSearchParams()
+    },
+
+    refunds: {
+        page: 0,
+        hasNextPage: false,
+        version: 0,
+        filters: new URLSearchParams()
+    }
+};
+
+
+// ============================================================
+// RETRY STATUS BADGE
+// ============================================================
+
+function createRetryStatus(value) {
+    const td = document.createElement("td");
+    const badge = document.createElement("span");
+
+    const labels = {
+        waiting: "Waiting",
+        ready: "Ready",
+        exhausted: "Exhausted"
+    };
+
+    const status = Object.hasOwn(labels, value)
+        ? value
+        : "unknown";
+
+    badge.className = `retry-badge ${status}`;
+
+    badge.textContent = labels[status] || "Unknown";
+
+    td.appendChild(badge);
+
+    return td;
+}
+
+
+// ============================================================
+// MONITORING DETAILS BUTTON
+// ============================================================
+
+function createMonitoringAction(paymentId) {
+    const td = document.createElement("td");
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "details-btn";
+    button.textContent = "View details";
+
+    button.addEventListener("click", () => {
+        openDetails(paymentId);
+    });
+
+    td.appendChild(button);
+
+    return td;
+}
+
+
+// ============================================================
+// FAILED PAYMENT QUEUE RENDERING
+// ============================================================
+
+function renderFailedPayments(records) {
+    const tbody = $("failedPaymentRows");
+
+    tbody.replaceChildren();
+
+    $("failedEmptyState").hidden = records.length !== 0;
+
+    records.forEach(payment => {
+
+        const row = document.createElement("tr");
+
+        row.append(
+            createCell(
+                `#${payment.id}`,
+                payment.payment_reference
+            ),
+
+            createCell(
+                payment.invoice_number
+            ),
+
+            createCell(
+                payment.customer_name,
+                payment.customer_email
+            ),
+
+            createCell(
+                money(payment.amount)
+            ),
+
+            createCell(
+                payment.failure_reason
+            ),
+
+            createCell(
+                `${payment.retry_attempt_count}/${payment.max_retry_attempts}`,
+                `${payment.total_attempts} total attempts`
+            ),
+
+            createCell(
+                payment.next_retry_date
+                    ? formatDate(payment.next_retry_date)
+                    : "Not scheduled"
+            ),
+
+            createRetryStatus(
+                payment.retry_status
+            ),
+
+            createMonitoringAction(
+                payment.id
+            )
+        );
+
+        tbody.appendChild(row);
+    });
+}
+
+
+// ============================================================
+// REFUND HISTORY RENDERING
+// ============================================================
+
+function renderRefundHistory(records) {
+    const tbody = $("refundHistoryRows");
+
+    tbody.replaceChildren();
+
+    $("refundEmptyState").hidden = records.length !== 0;
+
+    records.forEach(refund => {
+
+        const row = document.createElement("tr");
+
+        row.append(
+            createCell(
+                `#${refund.id}`,
+                refund.refund_reference
+            ),
+
+            createCell(
+                refund.invoice_number
+            ),
+
+            createCell(
+                refund.customer_name,
+                refund.customer_email
+            ),
+
+            createCell(
+                money(refund.amount)
+            ),
+
+            createCell(
+                refund.reason
+            ),
+
+            createCell(
+                formatDate(refund.refunded_at)
+            ),
+
+            createCell(
+                refund.performed_by
+            ),
+
+            createMonitoringAction(
+                refund.payment_id
+            )
+        );
+
+        tbody.appendChild(row);
+    });
+}
+// ============================================================
+// MONITORING CONFIGURATION
+// ============================================================
+
+const monitoringConfig = {
+    failed: {
+        endpoint: "/payments/failed",
+        prefix: "failed",
+        rowsId: "failedPaymentRows",
+        columns: 9,
+        recordLabel: "failed payments",
+        render: renderFailedPayments
+    },
+
+    refunds: {
+        endpoint: "/refunds",
+        prefix: "refund",
+        rowsId: "refundHistoryRows",
+        columns: 8,
+        recordLabel: "refunds",
+        render: renderRefundHistory
+    }
+};
+
+
+// ============================================================
+// MONITORING SEARCH AND DATE FILTERS
+// ============================================================
+
+function readMonitoringFilters(section) {
+    const config = monitoringConfig[section];
+    const prefix = config.prefix;
+
+    const params = new URLSearchParams();
+
+    const search = $(`${prefix}Search`).value.trim();
+    const fromDate = $(`${prefix}FromDate`).value;
+    const toDate = $(`${prefix}ToDate`).value;
+
+    if (fromDate && toDate && fromDate > toDate) {
+        throw new Error(
+            "From date cannot be after to date"
+        );
+    }
+
+    if (search) {
+        params.set("search", search);
+    }
+
+    if (fromDate) {
+        params.set("from_date", fromDate);
+    }
+
+    if (toDate) {
+        params.set("to_date", toDate);
+    }
+
+    return params;
+}
+
+
+// ============================================================
+// MONITORING LOADING AND ERROR STATES
+// ============================================================
+
+function showMonitoringMessage(section, message, isError = false) {
+    const config = monitoringConfig[section];
+
+    const tbody = $(config.rowsId);
+
+    tbody.replaceChildren();
+
+    $(`${config.prefix}EmptyState`).hidden = true;
+
+    const row = document.createElement("tr");
+
+    const cell = document.createElement("td");
+
+    cell.colSpan = config.columns;
+
+    cell.className = isError
+        ? "monitoring-error"
+        : "monitoring-loading";
+
+    cell.textContent = message;
+
+    row.appendChild(cell);
+
+    tbody.appendChild(row);
+}
+
+
+// ============================================================
+// AUTHENTICATED MONITORING API LOADER
+// ============================================================
+
+async function loadMonitoringRecords(
+    section,
+    targetPage = monitoringState[section].page
+) {
+    const config = monitoringConfig[section];
+    const state = monitoringState[section];
+
+    const version = ++state.version;
+
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    const params = new URLSearchParams(state.filters);
+
+    params.set("skip", targetPage * PAGE_SIZE);
+
+    // Fetch one additional record to detect the next page.
+    params.set("limit", PAGE_SIZE + 1);
+
+    const prevBtn = $(`${config.prefix}PrevBtn`);
+    const nextBtn = $(`${config.prefix}NextBtn`);
+    const pageInfo = $(`${config.prefix}PageInfo`);
+
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+
+    pageInfo.textContent = "Loading...";
+
+    showMonitoringMessage(
+        section,
+        "Loading records..."
+    );
+
+    try {
+
+        const records = await api(
+            `${config.endpoint}?${params}`
+        );
+
+        // Ignore outdated responses and changed sessions.
+        if (
+            version !== state.version ||
+            sessionStorage.getItem(TOKEN_KEY) !== token
+        ) {
+            return;
+        }
+
+        if (!Array.isArray(records)) {
+            throw new Error(
+                "Invalid monitoring response"
+            );
+        }
+
+        // Return to the previous page if records disappear.
+        if (records.length === 0 && targetPage > 0) {
+            return await loadMonitoringRecords(
+                section,
+                targetPage - 1
+            );
+        }
+
+        state.page = targetPage;
+
+        state.hasNextPage =
+            records.length > PAGE_SIZE;
+
+        const visible = records.slice(0, PAGE_SIZE);
+
+        config.render(visible);
+
+        pageInfo.textContent =
+            `Page ${state.page + 1} · ` +
+            `${visible.length} ${config.recordLabel}`;
+
+    } catch (error) {
+
+        if (
+            version !== state.version ||
+            sessionStorage.getItem(TOKEN_KEY) !== token
+        ) {
+            return;
+        }
+
+        state.hasNextPage = false;
+
+        showMonitoringMessage(
+            section,
+            error.message,
+            true
+        );
+
+        pageInfo.textContent = "Unable to load records";
+
+        notify(error.message, true);
+
+    } finally {
+
+        if (
+            version === state.version &&
+            sessionStorage.getItem(TOKEN_KEY) === token
+        ) {
+            prevBtn.disabled = state.page === 0;
+
+            nextBtn.disabled = !state.hasNextPage;
+        }
+    }
+}
+// ============================================================
+// MONITORING TAB NAVIGATION
+// ============================================================
+
+const monitoringTabs = {
+    transactions: {
+        buttonId: "transactionsTab",
+        panelId: "transactionsPanel"
+    },
+
+    failed: {
+        buttonId: "failedQueueTab",
+        panelId: "failedQueuePanel"
+    },
+
+    refunds: {
+        buttonId: "refundHistoryTab",
+        panelId: "refundHistoryPanel"
+    }
+};
+
+
+async function switchMonitoringTab(section) {
+
+    if (!Object.hasOwn(monitoringTabs, section)) {
+        return;
+    }
+
+    activeMonitoringTab = section;
+
+    Object.entries(monitoringTabs).forEach(
+        ([key, config]) => {
+
+            const isActive = key === section;
+
+            const button = $(config.buttonId);
+
+            button.classList.toggle(
+                "active",
+                isActive
+            );
+
+            button.setAttribute(
+                "aria-pressed",
+                String(isActive)
+            );
+
+            $(config.panelId).hidden = !isActive;
+        }
+    );
+
+    try {
+
+        if (section === "transactions") {
+
+            await loadPayments();
+
+        } else {
+
+            await loadMonitoringRecords(section);
+
+        }
+
+    } catch (error) {
+
+        notify(error.message, true);
+
+    }
+}
+
+
+// ============================================================
+// MONITORING TAB EVENT HANDLERS
+// ============================================================
+
+Object.entries(monitoringTabs).forEach(
+    ([section, config]) => {
+
+        $(config.buttonId).addEventListener(
+            "click",
+            () => switchMonitoringTab(section)
+        );
+
+    }
+);
+
+
+// ============================================================
+// MONITORING FILTER AND PAGINATION EVENTS
+// ============================================================
+
+Object.entries(monitoringConfig).forEach(
+    ([section, config]) => {
+
+        const prefix = config.prefix;
+        const state = monitoringState[section];
+
+
+        // Apply search and date filters.
+
+        $(`${prefix}FilterForm`).addEventListener(
+            "submit",
+            async event => {
+
+                event.preventDefault();
+
+                try {
+
+                    state.filters =
+                        readMonitoringFilters(section);
+
+                    await loadMonitoringRecords(
+                        section,
+                        0
+                    );
+
+                } catch (error) {
+
+                    notify(error.message, true);
+
+                }
+            }
+        );
+
+
+        // Reset all filters.
+
+        $(`${prefix}ResetBtn`).addEventListener(
+            "click",
+            async () => {
+
+                $(`${prefix}FilterForm`).reset();
+
+                state.filters = new URLSearchParams();
+
+                await loadMonitoringRecords(
+                    section,
+                    0
+                );
+
+            }
+        );
+
+
+        // Previous page.
+
+        $(`${prefix}PrevBtn`).addEventListener(
+            "click",
+            async () => {
+
+                if (state.page === 0) return;
+
+                await loadMonitoringRecords(
+                    section,
+                    state.page - 1
+                );
+
+            }
+        );
+
+
+        // Next page.
+
+        $(`${prefix}NextBtn`).addEventListener(
+            "click",
+            async () => {
+
+                if (!state.hasNextPage) return;
+
+                await loadMonitoringRecords(
+                    section,
+                    state.page + 1
+                );
+
+            }
+        );
+
+    }
+);
 async function initialize() {
 
     const token = sessionStorage.getItem(TOKEN_KEY);

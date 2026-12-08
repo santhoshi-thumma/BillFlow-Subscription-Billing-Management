@@ -48,6 +48,7 @@ class TestRBACSecurity(unittest.TestCase):
             "/invoices",
             "/payments",
             "/payments/summary",
+            "/payments/failed",
             "/audit-logs",
             "/dashboard/summary",
             "/dashboard/revenue-by-plan",
@@ -237,5 +238,88 @@ class TestRBACSecurity(unittest.TestCase):
                     403,
                     response.text,
                 )
+    # ========================================================
+    # FAILED PAYMENT QUEUE API TESTS
+    # ========================================================
+
+    def test_admin_can_access_failed_payment_queue(self):
+
+        self.authenticate_as(self.admin_user)
+
+        self.mock_db.execute.return_value.all.return_value = []
+
+        response = self.client.get("/payments/failed")
+
+        self.assertEqual(
+            response.status_code,
+            200,
+            response.text,
+        )
+
+        self.assertEqual(response.json(), [])
+
+
+    def test_failed_payment_queue_invalid_token(self):
+
+        app.dependency_overrides.pop(
+            get_current_user, None
+        )
+
+        response = self.client.get(
+            "/payments/failed",
+            headers={
+                "Authorization": "Bearer invalid-token"
+            },
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+
+    def test_failed_payment_queue_invalid_pagination(self):
+
+        self.authenticate_as(self.admin_user)
+
+        for parameters in (
+            {"skip": -1},
+            {"limit": 0},
+            {"limit": 101},
+        ):
+
+            with self.subTest(parameters=parameters):
+
+                response = self.client.get(
+                    "/payments/failed",
+                    params=parameters,
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    422,
+                    response.text,
+                )
+
+        self.mock_db.execute.assert_not_called()
+
+
+    def test_failed_payment_queue_invalid_date_range(self):
+
+        self.authenticate_as(self.admin_user)
+
+        response = self.client.get(
+            "/payments/failed",
+            params={
+                "from_date": "2026-12-10",
+                "to_date": "2026-12-01",
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
+
+        self.assertEqual(
+            response.json()["detail"],
+            "From date cannot be after to date",
+        )
+
+        self.mock_db.execute.assert_not_called()
 if __name__ == "__main__":
     unittest.main()

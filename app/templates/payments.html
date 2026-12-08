@@ -9,9 +9,9 @@
     <title>Payment Management | BillFlow</title>
 
     <link rel="stylesheet"
-          href="/static/payments.css">
+          href="/static/payments.css?v=5">
 
-    <script src="/static/payments.js?v=4" defer></script>
+    <script src="/static/payments.js?v=5" defer></script>
 </head>
 
 <body>
@@ -51,7 +51,7 @@
                 <p class="eyebrow">FINANCIAL OPERATIONS</p>
                 <h1>Payment Management</h1>
                 <p class="subtitle">
-                    Monitor transactions, collections and refunds.
+                    Monitor transactions, collections, failed payments and refunds.
                 </p>
             </div>
 
@@ -130,7 +130,37 @@
 
         </section>
 
-        <section class="panel">
+        <!-- BILLING MONITORING NAVIGATION -->
+
+<nav class="monitoring-tabs"
+     aria-label="Payment monitoring sections">
+
+    <button type="button"
+            id="transactionsTab"
+            class="monitoring-tab active"
+            aria-pressed="true">
+        Transaction History
+    </button>
+
+    <button type="button"
+            id="failedQueueTab"
+            class="monitoring-tab"
+            aria-pressed="false">
+        Failed Payment Queue
+    </button>
+
+    <button type="button"
+            id="refundHistoryTab"
+            class="monitoring-tab"
+            aria-pressed="false">
+        Refund History
+    </button>
+
+</nav>
+
+<!-- TRANSACTION HISTORY PANEL -->
+
+<section class="panel" id="transactionsPanel">
 
             <div class="panel-heading">
                 <div>
@@ -202,11 +232,13 @@
                     <thead>
                         <tr>
                             <th>Payment</th>
+                            <th>Invoice number</th>
                             <th>Customer</th>
                             <th>Method</th>
                             <th>Amount</th>
                             <th>Status</th>
-                            <th>Date</th>
+                            <th>Transaction reference</th>
+                            <th>Payment date</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -240,7 +272,262 @@
             </footer>
 
         </section>
+        <!-- FAILED PAYMENT QUEUE -->
 
+<section class="panel"
+         id="failedQueuePanel"
+         hidden>
+
+    <div class="panel-heading">
+        <div>
+            <h2>Failed Payment Queue</h2>
+            <p>
+                Monitor unresolved payment failures
+                and retry eligibility.
+            </p>
+        </div>
+    </div>
+
+    <div class="monitoring-notice">
+        Retry eligibility is calculated using the
+        configured retry policy. Payments are not
+        automatically retried.
+    </div>
+
+    <form id="failedFilterForm" class="filters">
+
+        <div class="field search-field">
+            <label for="failedSearch">Search</label>
+
+            <input id="failedSearch"
+                   maxlength="150"
+                   placeholder="Customer, invoice or reference">
+        </div>
+
+        <div class="field">
+            <label for="failedFromDate">
+                From date (UTC)
+            </label>
+
+            <input type="date"
+                   id="failedFromDate">
+        </div>
+
+        <div class="field">
+            <label for="failedToDate">
+                To date (UTC)
+            </label>
+
+            <input type="date"
+                   id="failedToDate">
+        </div>
+
+        <div class="filter-actions">
+
+            <button type="submit"
+                    class="btn primary">
+                Apply filters
+            </button>
+
+            <button type="button"
+                    id="failedResetBtn"
+                    class="btn secondary">
+                Reset
+            </button>
+
+        </div>
+
+    </form>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Payment</th>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Failure reason</th>
+                    <th>Retry attempts</th>
+                    <th>Next retry date</th>
+                    <th>Retry status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="failedPaymentRows"></tbody>
+
+        </table>
+
+    </div>
+
+    <p id="failedEmptyState"
+       class="empty-state"
+       role="status"
+       hidden>
+        No unresolved failed payments found.
+    </p>
+
+    <footer class="pagination">
+
+        <span id="failedPageInfo">
+            Page 1
+        </span>
+
+        <div>
+
+            <button type="button"
+                    id="failedPrevBtn"
+                    class="btn secondary"
+                    disabled>
+                Previous
+            </button>
+
+            <button type="button"
+                    id="failedNextBtn"
+                    class="btn secondary"
+                    disabled>
+                Next
+            </button>
+
+        </div>
+
+    </footer>
+
+</section>
+        <!-- REFUND HISTORY -->
+
+<section class="panel"
+         id="refundHistoryPanel"
+         hidden>
+
+    <div class="panel-heading">
+        <div>
+            <h2>Refund History</h2>
+            <p>
+                Monitor completed refunds and
+                customer reimbursement records.
+            </p>
+        </div>
+    </div>
+
+    <div class="monitoring-notice">
+        Refund records provide a read-only history
+        of completed refund transactions.
+    </div>
+
+    <form id="refundFilterForm" class="filters">
+
+        <div class="field search-field">
+
+            <label for="refundSearch">Search</label>
+
+            <input id="refundSearch"
+                   maxlength="150"
+                   placeholder="Customer, invoice or refund reference">
+
+        </div>
+
+        <div class="field">
+
+            <label for="refundFromDate">
+                From date (UTC)
+            </label>
+
+            <input type="date"
+                   id="refundFromDate">
+
+        </div>
+
+        <div class="field">
+
+            <label for="refundToDate">
+                To date (UTC)
+            </label>
+
+            <input type="date"
+                   id="refundToDate">
+
+        </div>
+
+        <div class="filter-actions">
+
+            <button type="submit"
+                    class="btn primary">
+                Apply filters
+            </button>
+
+            <button type="button"
+                    id="refundResetBtn"
+                    class="btn secondary">
+                Reset
+            </button>
+
+        </div>
+
+    </form>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Refund ID</th>
+                    <th>Invoice</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Refund reason</th>
+                    <th>Issued date</th>
+                    <th>Processed by</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="refundHistoryRows"></tbody>
+
+        </table>
+
+    </div>
+
+    <p id="refundEmptyState"
+       class="empty-state"
+       role="status"
+       hidden>
+        No refund records found.
+    </p>
+
+    <footer class="pagination">
+
+        <span id="refundPageInfo">
+            Page 1
+        </span>
+
+        <div>
+
+            <button type="button"
+                    id="refundPrevBtn"
+                    class="btn secondary"
+                    disabled>
+                Previous
+            </button>
+
+            <button type="button"
+                    id="refundNextBtn"
+                    class="btn secondary"
+                    disabled>
+                Next
+            </button>
+
+        </div>
+
+    </footer>
+
+</section>
         <footer class="page-footer">
             BillFlow · Subscription Billing Management
         </footer>

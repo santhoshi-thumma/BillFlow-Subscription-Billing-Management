@@ -317,23 +317,32 @@
                         invoice.total_amount
                     );
 
-                    if (
-                        invoice.status === "paid" ||
-                        invoice.status === "unpaid"
-                    ) {
+                // Financial calculations must use the underlying
+// invoice status, not the derived monitoring status.
 
-                        totalBilled += amount;
-                    }
+const financialStatus = invoice.status;
 
-                    if (invoice.status === "unpaid") {
+// Total billed amount
+if (
+    financialStatus === "paid" ||
+    financialStatus === "unpaid" ||
+    financialStatus === "failed"
+) {
+    totalBilled += amount;
+}
 
-                        outstanding += amount;
-                    }
+// Outstanding amount
+if (
+    financialStatus === "unpaid" ||
+    financialStatus === "failed"
+) {
+    outstanding += amount;
+}
 
-                    if (invoice.status === "paid") {
-
-                        paid += amount;
-                    }
+// Successfully paid amount
+if (financialStatus === "paid") {
+    paid += amount;
+}
                 }
 
                 if (invoices.length < limit) {
@@ -530,7 +539,9 @@
             "paid",
             "unpaid",
             "draft",
-            "void"
+            "void",
+            "failed",
+            "refunded"
         ];
 
         const safeStatus = allowedStatuses.includes(status)
@@ -659,7 +670,7 @@
             const statusCell = createElement("td");
 
             statusCell.append(
-                createStatusBadge(invoice.status)
+                createStatusBadge(invoice.monitoring_status ?? invoice.status)
             );
 
 
@@ -975,7 +986,7 @@
                 invoice.invoice_number
             ),
 
-            createStatusBadge(invoice.status)
+            createStatusBadge(invoice.monitoring_status ?? invoice.status)
         );
 
 

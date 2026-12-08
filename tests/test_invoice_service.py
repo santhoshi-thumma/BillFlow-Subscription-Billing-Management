@@ -458,7 +458,10 @@ class TestInvoiceService(unittest.TestCase):
 
     def test_get_existing_invoice(self):
 
-        self.db.get.return_value = self.invoice
+        self.db.execute.return_value.one_or_none.return_value = (
+            self.invoice,
+            "unpaid"
+        )
 
         result = get_invoice(
             db=self.db,
@@ -467,10 +470,15 @@ class TestInvoiceService(unittest.TestCase):
 
         self.assertIs(result, self.invoice)
 
+        self.assertEqual(
+            result.monitoring_status,
+            "unpaid"
+        )
+
 
     def test_invoice_not_found(self):
 
-        self.db.get.return_value = None
+        self.db.execute.return_value.one_or_none.return_value = None
 
         with self.assertRaises(HTTPException) as context:
 

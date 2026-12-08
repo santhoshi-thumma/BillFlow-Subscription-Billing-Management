@@ -231,7 +231,13 @@ class InvoiceStatus(str, Enum):
     PAID = "paid"
     VOID = "void"
     FAILED = "failed"
-
+class InvoiceMonitoringStatus(str, Enum):
+    DRAFT = "draft"
+    UNPAID = "unpaid"
+    PAID = "paid"
+    VOID = "void"
+    FAILED = "failed"
+    REFUNDED = "refunded"
 
 # Invoice generation request
 class InvoiceGenerate(BaseModel):
@@ -282,8 +288,11 @@ class InvoiceResponse(BaseModel):
     tax_amount: Decimal
     total_amount: Decimal
 
-    # Invoice status
+    # Financial invoice status
     status: InvoiceStatus
+
+    # Administrative monitoring status
+    monitoring_status: InvoiceMonitoringStatus | None = None
 
     # Timestamp information
     created_at: datetime
@@ -895,3 +904,71 @@ class DashboardActivityResponse(BaseModel):
     action: str
     performed_by: str
     created_at: datetime
+# ============================================================
+# MILESTONE 3 - FAILED PAYMENT MONITORING
+# ============================================================
+
+class FailedPaymentResponse(PaymentDetailsResponse):
+
+    total_attempts: int = Field(ge=1)
+
+    retry_attempt_count: int = Field(ge=0)
+
+    max_retry_attempts: int = Field(default=3, ge=0)
+
+    next_retry_date: datetime | None = None
+
+    retry_eligible: bool
+
+    retry_status: Literal[
+        "waiting",
+        "ready",
+        "exhausted"
+    ]
+# ============================================================
+# MILESTONE 3 - REFUND HISTORY
+# ============================================================
+
+class RefundHistoryResponse(BaseModel):
+
+    id: int
+
+    payment_id: int
+
+    invoice_id: int
+
+    invoice_number: str
+
+    customer_id: int
+
+    customer_name: str
+
+    customer_email: EmailStr
+
+    subscription_id: int
+
+    plan_name: str
+
+    payment_reference: str
+
+    refund_reference: str
+
+    request_id: str
+
+    webhook_event_id: str
+
+    amount: Decimal
+
+    reason: str
+
+    performed_by: str
+
+    refunded_at: datetime
+
+    created_at: datetime
+
+    currency: Literal["INR"] = "INR"
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )

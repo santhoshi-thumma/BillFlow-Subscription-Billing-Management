@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from app.routers import refunds
 from app.routers import invoices
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
@@ -82,6 +83,7 @@ app.include_router(audit_logs.router)
 app.include_router(invoices.router)
 app.include_router(dashboard.router)
 app.include_router(payments.router)
+app.include_router(refunds.router)
 app.include_router(webhooks.router)
 # System API
 @app.get("/", tags=["System"])

@@ -996,3 +996,136 @@ The RBAC and scheduler automated tests are included in the
   management, and additional security auditing.
 
 ---
+
+---
+
+## Milestone 3 - Task 2: Invoice Management and Failed Payment Monitoring
+
+### Overview
+
+BillFlow provides an integrated financial monitoring workspace
+that enables administrators to track invoices, payment transactions,
+unresolved payment failures and completed refunds.
+
+### Implemented Features
+
+#### 1. Invoice Status Board
+
+- Monitor draft, unpaid, paid, failed, refunded and void invoices.
+- Search invoices by invoice number and customer information.
+- Filter invoices by status and date range.
+- View detailed invoice information.
+- Preserve existing PDF invoice download functionality.
+- Display refunded invoices using a derived monitoring status
+  without changing their underlying financial status.
+
+#### 2. Payment Status Tracking
+
+- View payment transaction history.
+- Display invoice numbers and gateway transaction references.
+- Monitor payment amounts, methods, statuses and payment dates.
+- Search and filter payment records.
+- View detailed transaction information.
+- Monitor gross collections, refunds, net collections and
+  payment success rate.
+
+#### 3. Failed Payment Queue
+
+- Identify unresolved failed payment transactions.
+- Exclude failures superseded by newer payment attempts.
+- Display customer information and payment failure reasons.
+- Track total payment attempts and retry attempt counts.
+- Calculate the next eligible retry date.
+- Display colour-coded retry eligibility statuses:
+  - Waiting
+  - Ready
+  - Exhausted
+
+#### 4. Retry Policy
+
+| Failure attempt | Next retry delay |
+|-----------------|------------------|
+| First failure   | 24 hours         |
+| Second failure  | 48 hours         |
+| Third failure   | 72 hours         |
+| Fourth failure  | Retry exhausted  |
+
+A maximum of three retries is used for monitoring purposes.
+Retry eligibility is advisory and does not automatically
+execute or enforce payment retries.
+
+#### 5. Refund History
+
+- View completed refund records.
+- Display refund IDs and references.
+- Display associated invoices and customer information.
+- Monitor refund amounts, reasons and issued dates.
+- Identify the administrator who processed the refund.
+- Search and filter refund records.
+- Maintain read-only refund history for financial transparency.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /invoices | Invoice status monitoring |
+| GET | /invoices/{invoice_id} | Invoice details |
+| GET | /payments | Payment transaction history |
+| GET | /payments/summary | Financial payment summary |
+| GET | /payments/{payment_id} | Payment details |
+| GET | /payments/failed | Unresolved failed payment queue |
+| GET | /refunds | Completed refund history |
+
+All financial monitoring endpoints require administrator access.
+
+### Frontend Architecture
+
+The Payment Management workspace contains three integrated tabs:
+
+1. Transaction History
+2. Failed Payment Queue
+3. Refund History
+
+Each monitoring section supports relevant search filters,
+date filters, pagination controls and empty-state messages.
+
+### Security
+
+- JWT-based authentication.
+- Administrator-only financial monitoring.
+- Backend role-based authorization.
+- Frontend role-based access restrictions.
+- Secure password hashing.
+- Signing key rotation verified.
+- Environment credentials excluded from Git.
+- Temporary security testing accounts deactivated.
+
+### Testing and Validation
+
+- Complete automated regression suite: 666 tests passed.
+- Failed payment retry policy tested.
+- Refund history service and API tested.
+- PostgreSQL query verification completed.
+- Browser search and date filtering verified.
+- Retry status rendering verified using temporary frontend data.
+- Administrator and regular user access restrictions verified.
+- New password acceptance and old password rejection verified.
+- Server-side JWT authentication checks passed.
+
+### Current Limitations
+
+- Payment processing uses a simulated payment gateway.
+- Automatic payment retries are not implemented.
+- Retry attempts are calculated from recorded invoice payment attempts.
+- Multi-page browser pagination requires additional testing.
+- Live failed-payment rendering through the browser API requires
+  further end-to-end testing.
+- PDF download regression requires additional browser verification.
+- Actual pre-rotation JWT replay was not performed.
+
+### Task Status
+
+Milestone 3 - Task 2 implementation completed, with the
+remaining verification limitations documented above.
+
+---

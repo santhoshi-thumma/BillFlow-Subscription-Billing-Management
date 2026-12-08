@@ -34,8 +34,8 @@ from app.schemas import (
     PaymentRefundResponse,
     PaymentStatus,
     PaymentMethod,
+    FailedPaymentResponse,
 )
-
 from app.services.payment_service import (
     process_payment,
 )
@@ -44,6 +44,7 @@ from app.services.payment_management_service import (
     list_payments,
     get_payment_details,
     get_payment_summary,
+    list_failed_payments,
 )
 
 from app.services.refund_service import (
@@ -220,7 +221,76 @@ def retrieve_payment_summary(
     return get_payment_summary(
         db=db,
     )
+# ============================================================
+# MILESTONE 3 - FAILED PAYMENT QUEUE
+# ============================================================
 
+@router.get(
+    "/failed",
+    response_model=list[FailedPaymentResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve failed payment queue",
+    description=(
+        "Retrieve unresolved failed payments with "
+        "customer details, invoice information, "
+        "retry attempt counts and recommended "
+        "next retry dates."
+    ),
+)
+def retrieve_failed_payments(
+
+    search: str | None = Query(
+        default=None,
+        max_length=150,
+        description=(
+            "Search invoice number, customer name, "
+            "email or payment reference."
+        ),
+    ),
+
+    customer_id: int | None = Query(
+        default=None,
+        gt=0,
+    ),
+
+    from_date: date | None = Query(
+        default=None,
+        description="Failure start date in UTC",
+    ),
+
+    to_date: date | None = Query(
+        default=None,
+        description="Failure end date in UTC",
+    ),
+
+    skip: int = Query(
+        default=0,
+        ge=0,
+    ),
+
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+
+    db: Session = Depends(get_db),
+
+    current_user: User = Depends(
+        require_admin
+    ),
+
+) -> list[FailedPaymentResponse]:
+
+    return list_failed_payments(
+        db=db,
+        search=search,
+        customer_id=customer_id,
+        from_date=from_date,
+        to_date=to_date,
+        skip=skip,
+        limit=limit,
+    )
 
 # ============================================================
 # INDIVIDUAL PAYMENT DETAILS

@@ -11,10 +11,10 @@
     <title>Invoices | BillFlow</title>
 
     <link rel="stylesheet" href="/static/style.css">
-    <link rel="stylesheet" href="/static/invoices.css">
+    <link rel="stylesheet" href="/static/invoices.css?v=5">
 
     <script src="/static/auth.js?v=4" defer></script>
-<script src="/static/invoices.js?v=4" defer></script>
+<script src="/static/invoices.js?v=5" defer></script>
 
 </head>
 
@@ -58,9 +58,9 @@
 
                 </a>
 
-                <span class="nav-item disabled">
-                    ₹ &nbsp; Payments
-                </span>
+                <a class="nav-item" href="/home/payments">
+                     ₹ &nbsp; Payments
+                </a>
 
             </nav>
 
@@ -211,10 +211,11 @@
 
                         <div>
 
-                            <h2>Invoice History</h2>
+                            <h2>Invoice Status Board</h2>
 
                             <p class="muted">
-                                View and manage your billing records.
+                                Monitor invoice statuses, outstanding balances
+and refunded transactions.
                             </p>
 
                         </div>
@@ -257,27 +258,21 @@
 
                             <select id="statusFilter">
 
-                                <option value="">
-                                    All statuses
-                                </option>
+    <option value="">All statuses</option>
 
-                                <option value="unpaid">
-                                    Unpaid
-                                </option>
+    <option value="draft">Draft</option>
 
-                                <option value="paid">
-                                    Paid
-                                </option>
+    <option value="unpaid">Unpaid</option>
 
-                                <option value="draft">
-                                    Draft
-                                </option>
+    <option value="paid">Paid</option>
 
-                                <option value="void">
-                                    Void
-                                </option>
+    <option value="failed">Failed</option>
 
-                            </select>
+    <option value="refunded">Refunded</option>
+
+    <option value="void">Void</option>
+
+</select>
 
                         </div>
 

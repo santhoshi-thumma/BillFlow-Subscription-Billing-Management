@@ -18,7 +18,7 @@ from app.routers.auth import require_admin
 from app.schemas import (
     InvoiceGenerate,
     InvoiceResponse,
-    InvoiceStatus
+    InvoiceMonitoringStatus
 )
 
 from app.services import invoice_service
@@ -88,9 +88,9 @@ def list_invoices(
         )
     ),
 
-    status: InvoiceStatus | None = Query(
+    status: InvoiceMonitoringStatus | None = Query(
         default=None,
-        description="Filter by invoice status"
+        description="Filter by invoice monitoring status"
     ),
 
     customer_id: int | None = Query(

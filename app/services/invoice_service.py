@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, and_, case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,7 +14,9 @@ from app.models import (
     Customer,
     Plan,
     BillingCycle,
-    AuditLog
+    AuditLog,
+    Payment,
+    Refund
 )
 
 from app.services.billing_service import (
@@ -341,19 +343,56 @@ def get_invoice(
     invoice_id: int
 ) -> Invoice:
 
-    invoice = db.get(
-        Invoice,
-        invoice_id
+    monitoring_status = (
+        invoice_monitoring_status_expression()
     )
 
-    if invoice is None:
+    result = db.execute(
+        select(
+            Invoice,
+            monitoring_status.label("monitoring_status")
+        ).where(
+            Invoice.id == invoice_id
+        )
+    ).one_or_none()
+
+    if result is None:
         raise HTTPException(
             status_code=404,
             detail="Invoice not found"
         )
 
-    return invoice
+    invoice, current_monitoring_status = result
 
+    invoice.monitoring_status = current_monitoring_status
+
+    return invoice
+def invoice_monitoring_status_expression():
+
+    refund_exists = (
+        select(Refund.id)
+        .join(
+            Payment,
+            Refund.payment_id == Payment.id
+        )
+        .where(
+            Payment.invoice_id == Invoice.id,
+            Payment.status == "refunded"
+        )
+        .correlate(Invoice)
+        .exists()
+    )
+
+    return case(
+        (
+            and_(
+                Invoice.status == "unpaid",
+                refund_exists
+            ),
+            "refunded"
+        ),
+        else_=Invoice.status
+    )
 
 # ==========================================
 # LIST, SEARCH AND FILTER INVOICES
@@ -371,7 +410,12 @@ def list_invoices(
     limit: int = 50
 ) -> list[Invoice]:
 
-    query = select(Invoice)
+    monitoring_status = invoice_monitoring_status_expression()
+
+    query = select(
+        Invoice,
+        monitoring_status.label("monitoring_status")
+    )
 
     # Search invoice and customer information
     if search:
@@ -426,13 +470,16 @@ def list_invoices(
             )
 
     # Filter by invoice status
+
     if status is not None:
 
         if status not in (
             "draft",
             "unpaid",
             "paid",
-            "void"
+            "void",
+            "failed",
+            "refunded"
         ):
             raise HTTPException(
                 status_code=422,
@@ -440,7 +487,7 @@ def list_invoices(
             )
 
         query = query.where(
-            Invoice.status == status
+            monitoring_status == status
         )
 
     # Filter by customer
@@ -494,6 +541,14 @@ def list_invoices(
         .limit(limit)
     )
 
-    return list(
-        db.scalars(query).all()
-    )
+    results = db.execute(query).all()
+
+    invoices = []
+
+    for invoice, current_monitoring_status in results:
+
+        invoice.monitoring_status = current_monitoring_status
+
+        invoices.append(invoice)
+
+    return invoices
